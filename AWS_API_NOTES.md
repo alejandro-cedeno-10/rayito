@@ -2734,3 +2734,10 @@ Preguntas abiertas, para la aceptación en AWS real:
 - **Q194 — Plaza caliente reconectada.** Desplegar con `--warm 1`, reconectar
   desde otro proceso con `AgentFleet.connect(name)` (receta) y con
   `project=`, y comprobar que la plaza abierta tiene la pasarela del modelo.
+- **Q195 — La versión gestionada ya trae menor (2026-12-24, us-east-1).**
+  `list-managed-microvm-image-versions` de `al2023-1` lista mayores (`0` a `4`),
+  pero `get-microvm-image-version` y `list-microvm-image-versions` de una imagen
+  construida con `4` devuelven `baseImageVersion: "4.3"` (una construida con `1`
+  sigue en `1.0`). `create`/`update-microvm-image` rechazan `4.3` con
+  `ValidationException` "Expected a single major version number". Los dos SDK
+  envían la mayor y comparan el reuso por mayor.

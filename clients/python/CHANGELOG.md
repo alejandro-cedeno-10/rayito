@@ -6,6 +6,16 @@ Todos los cambios notables del paquete `rayito` (SDK Python). El formato sigue
 
 ## [Unreleased]
 
+### Corregido
+
+- **Construir una imagen sobre una base con versión gestionada `4.3` ya no
+  falla.** AWS devuelve ahora `baseImageVersion` como `mayor.menor` y
+  `create`/`update-microvm-image` solo aceptan la mayor: `Template.build()`, `AgentTemplate` y `rayito agent deploy` fallaban con
+  `ValidationException: Invalid baseMicroVMImageVersion: 4.3`. Ahora se envía
+  la mayor y el reuso de versiones compara por mayor, así que repetir un build
+  sin cambios no reconstruye. Una menor nueva de la misma mayor no dispara por
+  sí sola un build: usa `force=True`.
+
 ## [0.18.0] - 2026-10-28
 
 ### Añadido

@@ -1,0 +1,40 @@
+{
+  "requestable": [
+    {"echoed": "4.3", "requested": "4"},
+    {"echoed": "4", "requested": "4"},
+    {"echoed": "4.0", "requested": "4"},
+    {"echoed": "40.0", "requested": "40"},
+    {"echoed": "12.10", "requested": "12"},
+    {"echoed": "0.1", "requested": "0"},
+    {"echoed": "2.00", "requested": "2"},
+    {"echoed": "1.5", "requested": "1"},
+    {"echoed": "latest", "requested": "latest"},
+    {"echoed": "4.3.1", "requested": "4.3.1"},
+    {"echoed": "4.", "requested": "4."},
+    {"echoed": ".3", "requested": ".3"},
+    {"echoed": "-4.3", "requested": "-4.3"},
+    {"echoed": "4e1", "requested": "4e1"},
+    {"echoed": " 4.3", "requested": " 4.3"},
+    {"echoed": "4.3\n", "requested": "4.3\n"},
+    {"echoed": "", "requested": ""}
+  ],
+  "matches": [
+    {"echoed": "4.3", "desired": "4", "matches": true},
+    {"echoed": "4.4", "desired": "4", "matches": true},
+    {"echoed": "4", "desired": "4", "matches": true},
+    {"echoed": "4.0", "desired": "4", "matches": true},
+    {"echoed": "4.3", "desired": "4.0", "matches": true},
+    {"echoed": "4.3", "desired": "4.3", "matches": true},
+    {"echoed": "40.0", "desired": "40", "matches": true},
+    {"echoed": "12.10", "desired": "12", "matches": true},
+    {"echoed": "4.3", "desired": "3", "matches": false},
+    {"echoed": "3.4", "desired": "4", "matches": false},
+    {"echoed": "40.0", "desired": "4", "matches": false},
+    {"echoed": "4.3", "desired": "40", "matches": false},
+    {"echoed": "latest", "desired": "4", "matches": false},
+    {"echoed": "latest", "desired": "latest", "matches": true},
+    {"echoed": "4.3.1", "desired": "4", "matches": false},
+    {"echoed": "", "desired": "4", "matches": false},
+    {"echoed": null, "desired": "4", "matches": false}
+  ]
+}
