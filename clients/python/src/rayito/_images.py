@@ -18,10 +18,10 @@ aquí aparece literalmente en `AWS_API_NOTES.md` §4/§27.
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
 from typing import Any, Final, Protocol
 
 from botocore.exceptions import ClientError
@@ -55,9 +55,12 @@ SETTLED_VERSION_STATES: Final = frozenset({"SUCCESSFUL", "FAILED"})
 MISSING_OBJECT_CODES: Final = frozenset({"404", "NoSuchKey", "NotFound", "403"})
 ACTIVE_VERSION_STATUS: Final = "ACTIVE"
 SUCCESSFUL_VERSION_STATE: Final = "SUCCESSFUL"
-#: Clave cuyo valor se compara con normalización Q52 (`1` == `1.0`), no con
+#: Clave cuyo valor se compara por versión mayor (`4` == `4.3`), no con
 #: `==` puro: ver `base_image_version_matches`.
 BASE_IMAGE_VERSION_KEY: Final = "baseImageVersion"
+#: Versión de la imagen base gestionada tal como la devuelve AWS: `mayor` o
+#: `mayor.menor`.
+MANAGED_VERSION_PATTERN: Final = re.compile(r"([0-9]+)(?:\.[0-9]+)?")
 #: Clave que `list-microvm-image-versions` nunca devuelve (Q118): sólo
 #: `get-microvm-image-version` la trae, ver `echoed_environment_variables`.
 ENVIRONMENT_VARIABLES_KEY: Final = "environmentVariables"
@@ -195,19 +198,13 @@ def inherited_configuration(base_version: dict[str, Any]) -> dict[str, Any]:
 
 def requestable_base_image_version(echoed: Any) -> str:
     """La grafía de `baseImageVersion` que aceptan `create`/
-    `update-microvm-image`: la versión gestionada mayor (`1`), no la
-    normalizada (`1.0`) que devuelve `get-microvm-image-version` (Q52).
-    Reenviar el eco tal cual da `ValidationException` "Expected a single
-    major version number" (Q115). Una grafía no numérica o con parte
-    fraccionaria se deja intacta: la validación es de AWS."""
+    `update-microvm-image`: sólo la versión mayor (`4`). La plataforma
+    devuelve `mayor.menor` (`1.0`, Q52; `4.3`, Q195) y reenviar ese eco da
+    `ValidationException` "Expected a single major version number" (Q115).
+    Cualquier otra forma se deja intacta: la validación es de AWS."""
     text = str(echoed)
-    try:
-        number = Decimal(text)
-    except InvalidOperation:
-        return text
-    if not number.is_finite() or number != number.to_integral_value():
-        return text
-    return str(int(number))
+    parsed = MANAGED_VERSION_PATTERN.fullmatch(text)
+    return text if parsed is None else str(int(parsed.group(1)))
 
 
 def submit_image_build(
@@ -229,18 +226,14 @@ def submit_image_build(
 
 
 def base_image_version_matches(echoed: Any, desired: Any) -> bool:
-    """``1`` y ``1.0`` nombran la misma versión gestionada: la API acepta la
-    forma de ``list-managed-microvm-image-versions`` pero devuelve la
-    normalizada (``AWS_API_NOTES.md`` Q52). Cualquier otra forma sólo
-    coincide exactamente."""
+    """Dos grafías con la misma versión mayor (``4``, ``4.0``, ``4.3``)
+    coinciden: la API sólo deja pedir la mayor y elige ella la menor que
+    devuelve (``AWS_API_NOTES.md`` Q52, Q195), así que comparar la menor
+    reconstruiría en cada build. Cualquier otra forma sólo coincide
+    exactamente."""
     if not isinstance(echoed, str) or not isinstance(desired, str):
         return bool(echoed == desired)
-    if echoed == desired:
-        return True
-    try:
-        return Decimal(echoed) == Decimal(desired)
-    except InvalidOperation:
-        return False
+    return requestable_base_image_version(echoed) == requestable_base_image_version(desired)
 
 
 def value_matches(key: str, echoed: Any, desired: Any) -> bool:

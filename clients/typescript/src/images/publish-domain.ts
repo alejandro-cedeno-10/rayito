@@ -24,7 +24,12 @@ import {
 import { MANAGED_BY_TAG_KEY } from "../stacks/model.js";
 import { pythonStringRepr } from "../strings.js";
 import { IMAGE_VARIANTS, type ImageVariant } from "./artifact.js";
-import { DEFAULT_BASE_IMAGE_NAME, DEFAULT_MEMORY_MIB, LOG_GROUP_PREFIX } from "./gateway.js";
+import {
+  DEFAULT_BASE_IMAGE_NAME,
+  DEFAULT_MEMORY_MIB,
+  LOG_GROUP_PREFIX,
+  requestableBaseImageVersion,
+} from "./gateway.js";
 import { baseImageArn, IMAGE_ARTIFACT_KEY_PREFIX } from "./managed.js";
 
 export type { ImageVariant };
@@ -207,7 +212,7 @@ export function desiredConfiguration(input: {
   const { settings } = input;
   const configuration: Record<string, unknown> = {
     baseImageArn: baseImageArn(input.region),
-    baseImageVersion: settings.baseImageVersion,
+    baseImageVersion: requestableBaseImageVersion(settings.baseImageVersion),
     buildRoleArn: input.buildRoleArn,
     codeArtifact: { uri: input.artifactUri },
     resources: [{ minimumMemoryInMiB: settings.memoryMib }],
