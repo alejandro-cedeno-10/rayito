@@ -61,8 +61,11 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/pip-audit" --require-hashes --no-deps --only-binary :all: \
             -r .github/release/requirements-pip-audit.txt
       - name: pip-audit over the image pins (kernel-sidecar/requirements.txt)
+        # Ignored 2026-12-24, no patched release on PyPI yet (issue #352):
+        # CVE-2026-137940, pillow 13.0.0 (ImageMath integer division and modulo).
         run: |
-          "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r kernel-sidecar/requirements.txt --no-deps --strict
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r kernel-sidecar/requirements.txt --no-deps --strict \
+            --ignore-vuln CVE-2026-137940
       - name: pip-audit over the poly variant pins (kernel-sidecar/requirements-poly.txt)
         run: |
           "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r kernel-sidecar/requirements-poly.txt --no-deps --strict
@@ -84,11 +87,17 @@ jobs:
         # (Hermes's is a CPython 3.14 lock that pip on 3.12 cannot dry-run).
         # Direct URL entries (`name @ git+...`, only on Android in Hermes's
         # lock) have no PyPI version to audit and pip-audit rejects them unhashed.
+        # Ignored 2026-12-24, no patched release on PyPI yet (issue #352):
+        # CVE-2026-137940, pillow 13.0.0 (Hermes's lock); PYSEC-2026-4403 to
+        # PYSEC-2026-4406, orjson 3.12.0 (deepagents' pins; 3.13.0 is affected too).
         run: |
           for requirements in clients/python/src/rayito/_agent/_assets/requirements-*.txt; do
             sed '/^[A-Za-z0-9._-]* @ /d' "$requirements" > "$RUNNER_TEMP/agent-requirements.txt"
             echo "pip-audit: $requirements"
-            "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r "$RUNNER_TEMP/agent-requirements.txt" --no-deps --disable-pip --strict
+            "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r "$RUNNER_TEMP/agent-requirements.txt" --no-deps --disable-pip --strict \
+              --ignore-vuln CVE-2026-137940 \
+              --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+              --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
           done
 
   node:
