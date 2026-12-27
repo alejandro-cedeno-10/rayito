@@ -6,6 +6,8 @@ versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-27
+
 ### Corregido
 
 - **Construir una imagen sobre una base con versión gestionada `4.3` ya no
@@ -2384,7 +2386,8 @@ AWS real en M6 (`MILESTONES.md`), en camelCase y milisegundos, sólo async.
 
 Builds internos de los hitos M1-M5, nunca publicados.
 
-[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.18.0...HEAD
+[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.18.1...HEAD
+[0.18.1]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.18.0...typescript-v0.18.1
 [0.18.0]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.17.1...typescript-v0.18.0
 [0.17.1]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.17.0...typescript-v0.17.1
 [0.17.0]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.16.0...typescript-v0.17.0
