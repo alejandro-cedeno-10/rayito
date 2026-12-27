@@ -323,7 +323,7 @@ export const CLOUDWATCH_CUSTOM_METRIC_PRICE_USD_PER_MONTH = 0.3 as const;
 export const AGENT_PREFETCH_RESTORE_JUMP_SECONDS = 30 as const;
 export const AGENT_PREFETCH_INTERVAL_SECONDS = 2 as const;
 export const AGENT_DEEPAGENTS_REQUIREMENTS_SHA256 =
-  "465dd581598ae2d16e3258f6575fa4c2c95cf0e93151a398246ac61160dd5acc" as const;
+  "fecea0474db51035a75a4cb18be807eb3cdc6f372ca2b60589ccf1ff41c9c46f" as const;
 
 export const AGENT_KERNEL_WARMUP_MARKER_PATH =
   "/opt/rayito/sidecar/ipython/startup/warmup_variant" as const;
@@ -363,9 +363,9 @@ export const MCP_MAX_OUTPUT_CHARS = 100000 as const;
 export const MAX_CONCURRENT_IMAGE_BUILDS = 10 as const;
 
 export const AGENT_STRANDS_REQUIREMENTS_SHA256 =
-  "2795d8c2c5eabb05e866915651cb5435a16bfaeb037b711dc0e1af1d600ad967" as const;
+  "5e7a8178492189a533e13e7cd86d9f1500d18b4ee927a0d27f9266f9050107fc" as const;
 export const AGENT_STRANDS_HARNESS_REQUIREMENTS_SHA256 =
-  "5a66609e6c9e66a537c4220f0f4b7a172e808bec72dda02998e933c3c512c634" as const;
+  "c7c38620e4bcc670f47b1004919eda13f67e55debea1d86ae0a8a42b572d41a8" as const;
 export const AGENT_HERMES_REQUIREMENTS_SHA256 =
   "ed3d706acaa356a3b89cf19ea4be237689e6fccfaf31bd4d8bb59b51a39e7ee7" as const;
 export const AGENT_HOST_SCHEMA = "rayito.agent-host/1" as const;
