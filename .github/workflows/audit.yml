@@ -67,8 +67,11 @@ jobs:
           "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r kernel-sidecar/requirements.txt --no-deps --strict \
             --ignore-vuln CVE-2026-137940
       - name: pip-audit over the poly variant pins (kernel-sidecar/requirements-poly.txt)
+        # The file includes requirements.txt, so it carries the same pillow pin
+        # and the same ignore (2026-12-24, issue #352).
         run: |
-          "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r kernel-sidecar/requirements-poly.txt --no-deps --strict
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" -r kernel-sidecar/requirements-poly.txt --no-deps --strict \
+            --ignore-vuln CVE-2026-137940
       - name: pip-audit over the SDK runtime graph (uv export of clients/python)
         run: |
           (cd clients/python && uv export --frozen --no-dev --no-emit-project -o "$RUNNER_TEMP/rayito-client.txt")
