@@ -10,6 +10,8 @@ imagen `rayito-base` y como asset de la GitHub Release del tag `rayd-v*`.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-27
+
 ## [0.18.0] - 2026-10-28
 
 ## [0.17.1] - 2026-10-24
@@ -846,7 +848,8 @@ Un proceso por MicroVM, como root, estático musl, con gRPC h2c (`tonic`) en
 Builds internos de los hitos M1-M5, publicados sólo como versiones de imagen
 de prueba.
 
-[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/rayd-v0.18.0...HEAD
+[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/rayd-v0.18.1...HEAD
+[0.18.1]: https://github.com/alejandro-cedeno-10/rayito/compare/rayd-v0.18.0...rayd-v0.18.1
 [0.18.0]: https://github.com/alejandro-cedeno-10/rayito/compare/rayd-v0.17.1...rayd-v0.18.0
 [0.17.1]: https://github.com/alejandro-cedeno-10/rayito/compare/rayd-v0.17.0...rayd-v0.17.1
 [0.17.0]: https://github.com/alejandro-cedeno-10/rayito/compare/rayd-v0.16.0...rayd-v0.17.0
