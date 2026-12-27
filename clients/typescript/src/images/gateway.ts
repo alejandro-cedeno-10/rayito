@@ -26,6 +26,8 @@ export const ACTIVE_VERSION_STATUS = "ACTIVE";
 export const SUCCESSFUL_VERSION_STATE = "SUCCESSFUL";
 export const FAILED_VERSION_STATE = "FAILED";
 const BASE_IMAGE_VERSION_KEY = "baseImageVersion";
+/** Versión de la imagen base gestionada tal como la devuelve AWS: `mayor` o `mayor.menor`. */
+const MANAGED_VERSION_PATTERN = /^([0-9]+)(?:\.[0-9]+)?$/;
 /** Imagen lista para `run-microvm` tras un build. */
 export const LAUNCHABLE_IMAGE_STATES: ReadonlySet<string> = new Set(["CREATED", "UPDATED"]);
 /** Imagen que ya no va a terminar: sondearla hasta el timeout sería esperar en vano. */
@@ -124,17 +126,17 @@ export function accountImageArn(region: string, accountId: string, name: string)
   return `arn:aws:lambda:${region}:${accountId}:microvm-image:${name}`;
 }
 
-/** `1` y `1.0` nombran la misma versión gestionada (Q52); el resto sólo coincide exacto. */
+/**
+ * Dos grafías con la misma versión mayor (`4`, `4.0`, `4.3`) coinciden: la API
+ * sólo deja pedir la mayor y elige ella la menor que devuelve (Q52, Q195), así
+ * que comparar la menor reconstruiría en cada build. Cualquier otra forma sólo
+ * coincide exactamente.
+ */
 export function baseImageVersionMatches(echoed: unknown, desired: unknown): boolean {
   if (typeof echoed !== "string" || typeof desired !== "string") {
     return deepEqual(echoed, desired);
   }
-  if (echoed === desired) {
-    return true;
-  }
-  const a = Number(echoed);
-  const b = Number(desired);
-  return echoed.trim() !== "" && desired.trim() !== "" && Number.isFinite(a) && a === b;
+  return requestableBaseImageVersion(echoed) === requestableBaseImageVersion(desired);
 }
 
 /** Igualdad estructural: el orden de las claves de un objeto no cuenta (AWS devuelve `hooks` con otro orden que el que se envía). */
@@ -263,18 +265,14 @@ export function inheritedConfiguration(
 }
 
 /** La grafía de `baseImageVersion` que aceptan `create`/`update-microvm-image`:
- * la versión gestionada mayor (`1`), no la normalizada (`1.0`) que devuelve
- * `get-microvm-image-version` (Q52). Reenviar el eco tal cual da
- * `ValidationException` "Expected a single major version number" (Q115).
- * Una grafía no numérica o con parte fraccionaria se deja intacta: la
- * validación es de AWS. */
+ * sólo la versión mayor (`4`). La plataforma devuelve `mayor.menor` (`1.0`,
+ * Q52; `4.3`, Q195) y reenviar ese eco da `ValidationException` "Expected a
+ * single major version number" (Q115). Cualquier otra forma se deja intacta:
+ * la validación es de AWS. */
 export function requestableBaseImageVersion(echoed: unknown): string {
   const text = String(echoed);
-  const number = Number(text);
-  if (text.trim() === "" || !Number.isInteger(number)) {
-    return text;
-  }
-  return String(number);
+  const major = MANAGED_VERSION_PATTERN.exec(text)?.[1];
+  return major === undefined ? text : String(Number(major));
 }
 
 export interface SubmittedBuild {

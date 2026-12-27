@@ -16,7 +16,11 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any, Final, Protocol, TypeVar
 
-from rayito._images import DEFAULT_BASE_IMAGE_NAME, LOG_GROUP_PREFIX
+from rayito._images import (
+    DEFAULT_BASE_IMAGE_NAME,
+    LOG_GROUP_PREFIX,
+    requestable_base_image_version,
+)
 from rayito._sizing import BASELINE_MEMORY_MIB, NAME_TO_MEMORY_MIB, SIZE_NAMES
 from rayito.cli._artifact import VARIANTS
 
@@ -187,7 +191,7 @@ def desired_configuration(
     aparecen si traen algo, como siempre."""
     configuration: dict[str, Any] = {
         "baseImageArn": base_image_arn(region),
-        "baseImageVersion": settings.base_image_version,
+        "baseImageVersion": requestable_base_image_version(settings.base_image_version),
         "buildRoleArn": build_role_arn,
         "codeArtifact": {"uri": artifact_uri},
         "resources": [{"minimumMemoryInMiB": settings.memory_mib}],

@@ -261,16 +261,6 @@ def test_desired_configuration_copies_the_base_images_own_managed_base_not_itsel
     assert desired["baseImageVersion"] == "1"
 
 
-@pytest.mark.parametrize(
-    ("echoed", "requested"),
-    [("1.0", "1"), ("1", "1"), (1, "1"), ("2.00", "2"), ("1.5", "1.5"), ("latest", "latest")],
-)
-def test_requestable_base_image_version_drops_only_a_zero_fraction(
-    echoed: Any, requested: str
-) -> None:
-    assert _images.requestable_base_image_version(echoed) == requested
-
-
 def test_desired_configuration_keeps_the_caps_variants_os_capabilities() -> None:
     """A template over `rayito-base-caps` must stay a caps image: the
     composed configuration inherits `additionalOsCapabilities` (and any

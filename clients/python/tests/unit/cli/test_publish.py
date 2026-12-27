@@ -143,7 +143,7 @@ def test_configuration_matches_treats_a_missing_environment_variables_key_as_emp
     assert _images.configuration_matches(version_without_the_key, desired, {})
 
 
-def test_base_image_version_matches_only_numerically_equal_spellings() -> None:
+def test_base_image_version_matches_only_the_same_major() -> None:
     matches = _images.base_image_version_matches
     assert matches("1.0", "1")
     assert matches("1", "1.0")
