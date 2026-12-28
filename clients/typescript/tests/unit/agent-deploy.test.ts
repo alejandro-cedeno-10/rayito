@@ -40,7 +40,7 @@ import { AgentFleet, type AgentFleetOptions } from "../../src/agent/fleet.js";
 import { AgentProject } from "../../src/agent/project.js";
 import { ScalingOptions } from "../../src/agent/scaling-domain.js";
 import { AgentTemplate, appFiles } from "../../src/agent/template.js";
-import { InvalidArgumentError, StackError } from "../../src/errors.js";
+import { type AgentCoreError, InvalidArgumentError, StackError } from "../../src/errors.js";
 import { AGENT_SOURCE_DEFAULT_EXCLUDES } from "../../src/limits.js";
 import { generateAccessToken } from "../../src/payload.js";
 import { ACCESS_TOKEN_ENV_VAR } from "../../src/sandbox/launch.js";
@@ -864,5 +864,155 @@ describe("deployAgent", () => {
     const h = new Harness();
     await h.deploy({ keepOnFailure: true });
     expect(h.fleet.world.created[0]?.options.accessToken).toBeDefined();
+  });
+});
+
+const REDEPLOYED_IMAGE = "support-bot";
+
+describe("redeploy with a live fleet", () => {
+  function harnessWithImage(): Harness {
+    const harness = new Harness();
+    harness.aws.images.add(REDEPLOYED_IMAGE);
+    return harness;
+  }
+
+  function previousSteps(harness: Harness): AgentDeployStep[] {
+    return harness.steps.filter((step) => step.kind.startsWith("previous_"));
+  }
+
+  test("by default the previous VMs stay and one step counts them", async () => {
+    const harness = harnessWithImage();
+    const old = [harness.fleet.world.add(), harness.fleet.world.add({ state: "SUSPENDED" })];
+
+    const fleet = await harness.deploy();
+
+    expect(old.map((sandbox) => sandbox.kills)).toEqual([0, 0]);
+    expect(previousSteps(harness)).toEqual([{ kind: "previous_members_alive", detail: "2" }]);
+    expect(fleet.sandboxIds).toHaveLength(1);
+  });
+
+  test.each([false, true])(
+    "without previous VMs there is no step (replacePrevious %s)",
+    async (replacePrevious) => {
+      const harness = harnessWithImage();
+
+      await harness.deploy({ replacePrevious });
+
+      expect(previousSteps(harness)).toEqual([]);
+    },
+  );
+
+  test("replace terminates the previous VMs after the new fleet started", async () => {
+    const harness = harnessWithImage();
+    const old = [harness.fleet.world.add(), harness.fleet.world.add({ state: "SUSPENDED" })];
+    const createdAtKill: number[] = [];
+    const kill = harness.fleet.world.kill.bind(harness.fleet.world);
+    vi.spyOn(harness.fleet.world, "kill").mockImplementation(async (sandboxId) => {
+      createdAtKill.push(harness.createdVms);
+      return kill(sandboxId);
+    });
+
+    const fleet = await harness.deploy({ replacePrevious: true });
+
+    expect(createdAtKill).toEqual([1, 1]);
+    expect(old.map((sandbox) => sandbox.kills)).toEqual([1, 1]);
+    expect(harness.fleet.world.live.map((sandbox) => sandbox.sandboxId)).toEqual(fleet.sandboxIds);
+    expect(previousSteps(harness)).toEqual([{ kind: "previous_members_replaced", detail: "2" }]);
+  });
+
+  test("a failed start leaves the previous VMs alone", async () => {
+    const harness = harnessWithImage();
+    const old = harness.fleet.world.add();
+    harness.fleet.world.createError = new Error("sin capacidad");
+
+    await failureOf(harness.deploy({ replacePrevious: true }));
+
+    expect(old.kills).toBe(0);
+    expect(previousSteps(harness)).toEqual([]);
+  });
+
+  test("an unproven VM is never terminated", async () => {
+    const harness = harnessWithImage();
+    const unproven = harness.fleet.world.add({ state: "SUSPENDED" });
+    harness.fleet.world.unproven.add(unproven.sandboxId);
+
+    await harness.deploy({ replacePrevious: true });
+
+    expect(unproven.kills).toBe(0);
+    expect(previousSteps(harness)).toEqual([
+      { kind: "previous_member_unproven", detail: unproven.sandboxId },
+      { kind: "previous_members_replaced", detail: "0" },
+    ]);
+  });
+
+  test("a failed termination stops neither the deploy nor the others", async () => {
+    const harness = harnessWithImage();
+    const broken = harness.fleet.world.add();
+    broken.killError = new Error("no responde");
+    const healthy = harness.fleet.world.add();
+
+    const fleet = await harness.deploy({ replacePrevious: true });
+
+    expect(healthy.kills).toBe(1);
+    expect(fleet.sandboxIds).toHaveLength(1);
+    expect(previousSteps(harness)).toEqual([
+      { kind: "previous_member_not_terminated", detail: broken.sandboxId },
+      { kind: "previous_members_replaced", detail: "1" },
+    ]);
+  });
+
+  test("a listing failure is only a warning by default", async () => {
+    const harness = harnessWithImage();
+    vi.spyOn(harness.fleet.world, "listMembers").mockRejectedValue(new RangeError("limitado"));
+
+    await harness.deploy();
+
+    expect(harness.createdVms).toBe(1);
+    expect(previousSteps(harness)).toEqual([
+      { kind: "previous_listing_failed", detail: "RangeError" },
+    ]);
+  });
+
+  test("a listing failure with replace creates nothing", async () => {
+    const harness = harnessWithImage();
+    vi.spyOn(harness.fleet.world, "listMembers").mockRejectedValue(new RangeError("limitado"));
+
+    const error = await failureOf(harness.deploy({ replacePrevious: true }));
+
+    expect(error.message).toBe("limitado");
+    expect(harness.builds).toEqual([]);
+    expect(harness.createdVms).toBe(0);
+  });
+
+  test("a first deploy without image does not list before the build", async () => {
+    const harness = new Harness();
+    const listing = vi.spyOn(harness.fleet.world, "listMembers");
+
+    await harness.deploy({ replacePrevious: true });
+
+    expect(listing).toHaveBeenCalledTimes(1);
+  });
+
+  test("a warm slot of the new pool is not a previous VM", async () => {
+    const harness = harnessWithImage();
+
+    await harness.deploy({
+      replacePrevious: true,
+      scaling: new ScalingOptions({ minVms: 1, maxVms: 2, warmVms: 1 }),
+    });
+
+    expect(previousSteps(harness)).toEqual([]);
+  });
+
+  test("replace is not supported on agentcore", async () => {
+    const error = await failureOf(
+      planDeploy(".", {
+        project: project(),
+        options: { replacePrevious: true },
+        target: "agentcore",
+      }),
+    );
+
+    expect((error as AgentCoreError).code).toBe("option_not_supported");
   });
 });

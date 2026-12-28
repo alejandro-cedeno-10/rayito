@@ -78,7 +78,8 @@ IMAGE_MEMORY_NOTE: Final = (
 class AgentDeployStep:
     """Un paso de `deploy_agent()` que ya ocurrió: `kind` es de una lista
     cerrada (`base_image`, `secret_created`, `bucket`, `image`, `fleet`,
-    `warm`, `recipe`) y `detail` un dato corto para mostrar (la pasarela, el
+    `warm`, `recipe` y los `previous_*` de los VMs de un despliegue anterior) y
+    `detail` un dato corto para mostrar (la pasarela, el
     origen y el bucket, la versión de la imagen, el código del aviso de una
     receta que no se guardó); nunca el valor ni el nombre de un secreto. Con
     `target="agentcore"`, `kind` es la clave de la línea de progreso
@@ -113,6 +114,12 @@ class AgentDeployOptions:
     cuántos segundos sin uso se termina un VM por encima de `min_vms`, y
     `renew_gateway_keys` (por defecto `False`) renueva la clave de corta
     duración de Bedrock de las pasarelas `bedrock` antes de crear cada VM.
+
+    `replace_previous` (por defecto `False`, `--replace`) termina, sólo cuando la
+    flota nueva ya arrancó, los VMs que un despliegue anterior del mismo agente
+    dejó vivos; uno que no se puede probar que sea de la flota no se termina.
+    Sin ella siguen vivos y facturando, y `on_step` lo avisa
+    (`previous_members_alive`).
 
     Coste y activación
     -------------------
@@ -162,6 +169,7 @@ class AgentDeployOptions:
     save_recipe: bool = True
     scale_in_after_seconds: float | None = None
     renew_gateway_keys: bool = False
+    replace_previous: bool = False
 
     def __post_init__(self) -> None:
         if self.bucket is not None:
@@ -186,6 +194,7 @@ class AgentDeployOptions:
             "keep_on_failure",
             "save_recipe",
             "renew_gateway_keys",
+            "replace_previous",
         ):
             if not isinstance(getattr(self, label), bool):
                 raise InvalidArgumentException(f"AgentDeployOptions.{label} debe ser un bool")
