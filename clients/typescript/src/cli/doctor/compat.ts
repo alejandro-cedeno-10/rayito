@@ -148,6 +148,13 @@ export const COMPATIBILITY: readonly CompatibilityRow[] = [
       "0.18: domain deploy --tag y el motivo de un despliegue que termina en rollback son " +
       "de la CLI; el rayd no cambia y basta el del tag rayd-v0.17.0",
   },
+  {
+    sdkSeries: "1.0",
+    minAgentVersion: "0.17.0",
+    note:
+      "1.0: API pública estable (sólo una MAJOR rompe); el rayd no cambia y basta el del " +
+      "tag rayd-v0.17.0",
+  },
 ];
 
 export interface Assessment {

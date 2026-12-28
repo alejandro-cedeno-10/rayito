@@ -6,6 +6,20 @@ versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Cambiado
+
+- **API pública estable.** Desde esta versión sólo una MAJOR rompe la API
+  pública, y la garantía cubre todo lo publicado, también lo marcado
+  «experimental». No se retira ninguna función.
+
+### Corregido
+
+- **`await using` en Node 20.0 a 20.3.** `Sandbox`, `SandboxPool` y
+  `WatchHandle` registraban su método con el nombre `"undefined"` porque el
+  polyfill de `Symbol.asyncDispose` se evaluaba después que las clases. Ahora
+  cada módulo lo instala antes de declarar la suya, y CI prueba el paquete en
+  Node 20.0.0.
+
 ## [0.18.1] - 2026-12-27
 
 ### Corregido

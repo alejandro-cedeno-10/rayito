@@ -23,8 +23,8 @@ proxy de AWS.
     `CustomDomain` (desplegar y borrar la pila, y `register`/`unregister`/
     `refresh` de rutas) está implementada en Python y TypeScript, con tests
     unitarios, `cfn-lint` sobre la plantilla y tests de la Function de
-    enrutado. Se publica como experimental para que puedas probarla: la API
-    puede cambiar en una minor.
+    enrutado. Se publica como experimental para que puedas probarla: su
+    API es estable desde 1.0.0 y la marca avisa de lo que falta por verificar.
 
     **Verificado en AWS real** (`AWS_API_NOTES.md`):
 

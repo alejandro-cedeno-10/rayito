@@ -12,7 +12,18 @@ actualizar. El detalle completo, cambio a cambio, está en el
 
 <div class="grid cards" markdown>
 
--   :material-tag:{ .lg .middle } **0.17.0** · en desarrollo
+-   :material-tag:{ .lg .middle } **1.0.0** · 2026-12-28 · actual
+
+    ---
+
+    Primera versión estable: desde aquí sólo una MAJOR rompe la API pública, y
+    la garantía cubre todo lo publicado. `rayito agent deploy --replace`
+    sustituye el despliegue anterior del agente, y `await using` funciona en
+    todo Node 20. Sin cambios que rompan la API.
+
+    [:octicons-arrow-right-24: Novedades de 1.0.0](1.0.0.md)
+
+-   :material-tag:{ .lg .middle } **0.17.0** · 2026-10-23
 
     ---
 
@@ -25,7 +36,7 @@ actualizar. El detalle completo, cambio a cambio, está en el
 
     [:octicons-arrow-right-24: Novedades de 0.17.0](0.17.0.md)
 
--   :material-tag:{ .lg .middle } **0.15.0** · 2026-10-21 · actual
+-   :material-tag:{ .lg .middle } **0.15.0** · 2026-10-21
 
     ---
 
@@ -242,8 +253,9 @@ de 0.6.x a 0.7.0, los
 
 ## Disponible como experimental
 
-Funciones publicadas, apagadas por defecto, cuya API puede cambiar en una
-minor.
+Funciones publicadas y apagadas por defecto. Desde 1.0.0 su API es tan
+estable como el resto ([Versionado y soporte](../limits.md#versionado-y-soporte));
+la marca avisa de requisitos especiales o de lo que falta por verificar.
 
 | Función | Desde | Cómo se usa | Por qué es experimental |
 |---|---|---|---|

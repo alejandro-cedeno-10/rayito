@@ -156,20 +156,28 @@ changelog en formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
   CLI `rayito`, las herramientas de `rayito-mcp` y el contrato
   `proto/rayito/v1/`. Los módulos `_privados`, los tipos generados y los
   scripts del repositorio no lo son.
-- **Mientras sea 0.x** (hoy, `Development Status :: 3 - Alpha`): una subida
-  de MINOR puede romper compatibilidad y lo dice: commit `feat!:` o
-  `BREAKING CHANGE:` y entrada en `Changed` o `Removed` del changelog. Un
-  PATCH nunca rompe la API pública. Desde 1.0.0, sólo un MAJOR rompe.
+- **Desde 1.0.0, sólo un MAJOR rompe** la API pública (`Development Status ::
+  5 - Production/Stable`): una MINOR añade y un PATCH corrige. Un cambio que
+  rompe lo dice: commit `feat!:` o `BREAKING CHANGE:` y entrada en `Changed`
+  o `Removed` del changelog. En la serie 0.x una MINOR también podía romper.
+- **Las funciones marcadas «experimental» entran en esa garantía**: su API
+  tampoco cambia sin un MAJOR. La marca avisa de otra cosa, que explica la
+  página de cada una: que necesitan una imagen o una red propias, o que
+  alguna parte no se ha verificado de punta a punta en AWS real.
+- **Una opción que hoy lanza `UnimplementedError`** (por ejemplo `domain=`
+  en `Sandbox.create()`) puede empezar a funcionar en una MINOR: no es un
+  cambio que rompa.
 - **Obsolescencia**: antes de retirar algo de la API pública se marca como
   obsoleto (`DeprecationWarning` en Python, `@deprecated` en TypeScript) y se
-  anota en `Deprecated` del changelog al menos una MINOR antes de quitarlo.
+  anota en `Deprecated` del changelog al menos una MINOR antes de quitarlo,
+  y sólo se quita en un MAJOR.
   Las excepciones son que AWS retire la capacidad de la plataforma que lo
   sostiene o que lo exija una corrección de seguridad; las dos se explican
   en las notas de la release.
 - **Soporte**: sólo la última línea `MAJOR.MINOR` recibe correcciones, de
-  seguridad incluidas (`SECURITY.md`, "Versiones soportadas"). El SDK y la
-  imagen deben ser de la misma serie: la tabla de abajo fija el `rayd`
-  mínimo de cada SDK y `rayito doctor` la comprueba.
+  seguridad incluidas (`SECURITY.md`, "Versiones soportadas"). La
+  imagen debe llevar al menos el `rayd` mínimo que la tabla de abajo fija
+  para cada SDK; `rayito doctor` lo comprueba.
 - **Las versiones de imagen no son versiones de Rayito**: `rayito-base` N.0
   es un contador de builds que asigna AWS en cada cuenta (ver abajo).
 
@@ -207,3 +215,4 @@ diverjan, y una release que suba un mínimo añade la fila en los dos sitios.
 | `0.16` | `0.16.0` | 0.16: el despliegue agnóstico de agentes (modelo externo opcional, entrada estructurada y --graph, secretos como variables de entorno y el protocolo langgraph-api) se valida con el rayd del tag rayd-v0.16.0 |
 | `0.17` | `0.17.0` | 0.17: la receta de flota (connect por nombre), el scale-in real de las VMs extra y la renovación de claves sólo a petición explícita se validan con el rayd del tag rayd-v0.17.0 |
 | `0.18` | `0.17.0` | 0.18: domain deploy --tag y el motivo de un despliegue que termina en rollback son de la CLI; el rayd no cambia y basta el del tag rayd-v0.17.0 |
+| `1.0` | `0.17.0` | 1.0: API pública estable (sólo una MAJOR rompe); el rayd no cambia y basta el del tag rayd-v0.17.0 |

@@ -6,6 +6,12 @@ Todos los cambios notables del paquete `rayito` (SDK Python). El formato sigue
 
 ## [Unreleased]
 
+### Cambiado
+
+- **API pública estable.** Desde esta versión sólo una MAJOR rompe la API
+  pública, y la garantía cubre todo lo publicado, también lo marcado
+  «experimental». No se retira ninguna función.
+
 ## [0.18.1] - 2026-12-27
 
 ### Corregido

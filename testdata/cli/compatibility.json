@@ -90,9 +90,28 @@
       "sdk_series": "0.18",
       "min_agent_version": "0.17.0",
       "note": "0.18: domain deploy --tag y el motivo de un despliegue que termina en rollback son de la CLI; el rayd no cambia y basta el del tag rayd-v0.17.0"
+    },
+    {
+      "sdk_series": "1.0",
+      "min_agent_version": "0.17.0",
+      "note": "1.0: API pública estable (sólo una MAJOR rompe); el rayd no cambia y basta el del tag rayd-v0.17.0"
     }
   ],
   "assessments": [
+    {
+      "sdkVersion": "1.0.0",
+      "agentVersion": "0.17.0",
+      "status": "OK",
+      "reason": "SDK 1.0.0, agent_version 0.17.0",
+      "row": "1.0"
+    },
+    {
+      "sdkVersion": "0.18.1",
+      "agentVersion": "1.0.0",
+      "status": "WARN",
+      "reason": "agent_version 1.0.0 es más nuevo que el SDK 0.18.1 (1.0 > 0.18): actualiza el SDK",
+      "row": "0.18"
+    },
     {
       "sdkVersion": "0.1.0",
       "agentVersion": "0.1.0",

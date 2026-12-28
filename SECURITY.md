@@ -18,18 +18,18 @@
   sin datos del cliente). Si hay impacto en la cuenta de AWS (credenciales,
   cuota, factura), decirlo en la primera línea.
 - **Versiones soportadas**: sólo la última línea `MAJOR.MINOR` publicada
-  recibe correcciones, de seguridad incluidas; mientras el proyecto esté en
-  0.x no hay ramas de mantenimiento de líneas anteriores. Los tres
+  recibe correcciones, de seguridad incluidas; no hay ramas de
+  mantenimiento de líneas anteriores. Los tres
   componentes avanzan `MAJOR.MINOR` en lockstep y la corrección sale como
   un patch de esa línea (política completa en
   [Versionado y soporte](docs/site/docs/limits.md#versionado-y-soporte)).
 
   | Componente | Dónde se publica | Versión con soporte |
   |---|---|---|
-  | SDK Python `rayito` | PyPI | 0.15.x |
-  | SDK TypeScript `rayito` | npm | 0.15.x |
-  | imagen `rayito-base` con su `rayd` | GitHub Release `rayd-v*` (`rayito-image.zip` firmado) y tu cuenta de AWS (`rayito image publish`) | `rayd` 0.15.x, es decir, una imagen construida desde un tag `rayd-v0.15.*` (`rayito doctor` lo comprueba con la [tabla de compatibilidad](docs/site/docs/limits.md#compatibilidad-sdk--rayd--imagen): el SDK 0.15 exige `agent_version` ≥ 0.15.0) |
-  | anteriores a 0.15 | — | sin soporte: actualiza a la última línea |
+  | SDK Python `rayito` | PyPI | 1.0.x |
+  | SDK TypeScript `rayito` | npm | 1.0.x |
+  | imagen `rayito-base` con su `rayd` | GitHub Release `rayd-v*` (`rayito-image.zip` firmado) y tu cuenta de AWS (`rayito image publish`) | `rayd` 1.0.x, es decir, una imagen construida desde un tag `rayd-v1.0.*` (`rayito doctor` lo comprueba con la [tabla de compatibilidad](docs/site/docs/limits.md#compatibilidad-sdk--rayd--imagen): el SDK 1.0 funciona con `agent_version` ≥ 0.17.0) |
+  | anteriores a 1.0 | — | sin soporte: actualiza a la última línea |
 
 - **Plazos**: acuse de recibo en **7 días**; corrección o mitigación
   publicada dentro de **90 días** desde el informe; divulgación coordinada a
