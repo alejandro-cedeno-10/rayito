@@ -12,7 +12,18 @@ detail, change by change, is in each component's
 
 <div class="grid cards" markdown>
 
--   :material-tag:{ .lg .middle } **0.17.0** · in development
+-   :material-tag:{ .lg .middle } **1.0.0** · 2026-12-28 · current
+
+    ---
+
+    First stable version: from here on only a MAJOR breaks the public API, and
+    the guarantee covers everything published. `rayito agent deploy --replace`
+    replaces the agent's previous deployment, and `await using` works on every
+    Node 20. No API-breaking changes.
+
+    [:octicons-arrow-right-24: What's new in 1.0.0](1.0.0.md)
+
+-   :material-tag:{ .lg .middle } **0.17.0** · 2026-10-23
 
     ---
 
@@ -25,7 +36,7 @@ detail, change by change, is in each component's
 
     [:octicons-arrow-right-24: What's new in 0.17.0](0.17.0.md)
 
--   :material-tag:{ .lg .middle } **0.15.0** · 2026-10-21 · current
+-   :material-tag:{ .lg .middle } **0.15.0** · 2026-10-21
 
     ---
 
@@ -236,7 +247,9 @@ from 0.6.x to 0.7.0, the
 
 ## Available as experimental { #disponible-como-experimental }
 
-Published features, off by default, whose API may change in a minor.
+Published features, off by default. Since 1.0.0 their API is as stable as the
+rest ([Versioning and support](../limits.md#versionado-y-soporte)); the label
+warns about special requirements or about what is left to verify.
 
 | Feature | Since | How it is used | Why it is experimental |
 |---|---|---|---|

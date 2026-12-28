@@ -27,6 +27,7 @@
  * suspendidos que se terminan solos en su `timeoutMs` (política de idle).
  */
 
+import { ensureAsyncDispose } from "../async-dispose.js";
 import {
   type AwsClientSettings,
   awsClientSettingsOf,
@@ -83,6 +84,8 @@ import {
   statsFromRecords,
   TakePoll,
 } from "./core.js";
+
+ensureAsyncDispose();
 
 export const CLOSE_JOIN_MS = 30_000;
 export const SETTLE_CELL = "pass";

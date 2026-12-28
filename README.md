@@ -278,9 +278,9 @@ model tokens), in [Pricing](https://alejandro-cedeno-10.github.io/rayito/en/cost
 
 ## Status
 
-**Alpha, 0.15 series** ([License, status and support](#license-status-and-support)).
+**Stable, 1.x series** ([License, status and support](#license-status-and-support)).
 The Python and TypeScript SDKs and `rayd` advance in `MAJOR.MINOR` lockstep:
-each SDK requires an image built with the `rayd` of its own series, and
+each SDK requires an image with at least a minimum `rayd`, and
 `rayito doctor` checks it (table in
 [SDK ↔ rayd ↔ image compatibility](https://alejandro-cedeno-10.github.io/rayito/en/limits/#compatibilidad-sdk-rayd-imagen)).
 What each version brings: [What's new](https://alejandro-cedeno-10.github.io/rayito/en/novedades/) and each component's
@@ -327,9 +327,9 @@ openspec/                specs and archived changes of each milestone
 
 ## License, status and support
 
-- **Status**: alpha (`Development Status :: 3 - Alpha`). 0.x series with
-  [SemVer](https://semver.org/): a MINOR may break compatibility and
-  announces it in the changelog; a PATCH never does. Versioning, deprecation
+- **Status**: stable (`Development Status :: 5 - Production/Stable`), with
+  [SemVer](https://semver.org/): since 1.0.0 only a MAJOR breaks the public
+  API and the changelog announces it. Versioning, deprecation
   and support policy in
   [Versioning and support](docs/site/docs/limits.en.md#versionado-y-soporte).
 - **License**: [Apache-2.0](LICENSE). Third-party attributions (vendored or

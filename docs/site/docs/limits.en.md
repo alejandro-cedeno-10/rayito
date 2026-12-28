@@ -156,20 +156,28 @@ changelog in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format
   underscore, the `rayito` CLI, the `rayito-mcp` tools and the
   `proto/rayito/v1/` contract. `_private` modules, generated types and the
   repository's scripts are not.
-- **While it is 0.x** (today, `Development Status :: 3 - Alpha`): a MINOR
-  bump may break compatibility and says so: a `feat!:` or `BREAKING CHANGE:`
-  commit and an entry under `Changed` or `Removed` in the changelog. A PATCH
-  never breaks the public API. From 1.0.0, only a MAJOR breaks.
+- **From 1.0.0, only a MAJOR breaks** the public API (`Development Status ::
+  5 - Production/Stable`): a MINOR adds and a PATCH fixes. A breaking change
+  says so: a `feat!:` or `BREAKING CHANGE:` commit and an entry under
+  `Changed` or `Removed` in the changelog. In the 0.x series a MINOR could
+  break too.
+- **Features labelled "experimental" are covered by that guarantee**: their
+  API does not change without a MAJOR either. The label warns about something
+  else, explained on each feature's page: they need their own image or
+  network, or some part has not been verified end to end on real AWS.
+- **An option that raises `UnimplementedError` today** (for example `domain=`
+  in `Sandbox.create()`) may start working in a MINOR: that is not a breaking
+  change.
 - **Deprecation**: before removing something from the public API it is
   marked deprecated (`DeprecationWarning` in Python, `@deprecated` in
   TypeScript) and noted under `Deprecated` in the changelog at least one
-  MINOR before it is removed. The exceptions are AWS removing the platform
+  MINOR before it is removed, and only a MAJOR removes it. The exceptions are AWS removing the platform
   capability that supports it, or a security fix requiring it; both are
   explained in the release notes.
 - **Support**: only the latest `MAJOR.MINOR` line receives fixes, security
-  ones included (`SECURITY.md`, "Supported versions"). The SDK and the image
-  must be of the same series: the table below fixes each SDK's minimum
-  `rayd` and `rayito doctor` checks it.
+  ones included (`SECURITY.md`, "Supported versions"). The image
+  must carry at least the minimum `rayd` that the table below fixes for each
+  SDK; `rayito doctor` checks it.
 - **Image versions are not Rayito versions**: `rayito-base` N.0 is a build
   counter that AWS assigns in each account (see below).
 
@@ -209,3 +217,4 @@ own strings, which it prints in Spanish; here they are translated.
 | `0.16` | `0.16.0` | 0.16: agnostic agent deployment (optional external model, structured input and --graph, secrets as environment variables and the langgraph-api protocol) is validated with the rayd of tag rayd-v0.16.0 |
 | `0.17` | `0.17.0` | 0.17: the fleet recipe (connect by name), real scale-in of extra VMs and key renewal only on explicit request are validated with the rayd of tag rayd-v0.17.0 |
 | `0.18` | `0.17.0` | 0.18: domain deploy --tag and the reason of a deploy that rolls back live in the CLI; rayd is unchanged and the rayd of tag rayd-v0.17.0 is enough |
+| `1.0` | `0.17.0` | 1.0: stable public API (only a MAJOR breaks); rayd is unchanged and the rayd of tag rayd-v0.17.0 is enough |

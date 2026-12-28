@@ -86,8 +86,8 @@ Parámetros de cada uno: [Pilas opcionales](funciones-opcionales/pilas-opcionale
 !!! note "Experimentales"
     Volúmenes EFS y dominio propio, publicados en
     [0.7.0](novedades/0.7.0.md), son **experimentales**: puedes usarlos,
-    pero su API puede cambiar en una minor, y el dominio propio todavía no
-    se ha verificado de punta a punta en AWS real (ver el aviso de
+    y su API es estable desde 1.0.0, pero los volúmenes EFS necesitan una
+    imagen opcional y tu VPC, y el dominio propio todavía no se ha verificado de punta a punta en AWS real (ver el aviso de
     [su página](funciones-opcionales/dominio-propio.md)). `domain=` en
     `Sandbox.create()` sigue lanzando `UnimplementedError` sin llamar a AWS:
     usa `CustomDomain`. Estado:

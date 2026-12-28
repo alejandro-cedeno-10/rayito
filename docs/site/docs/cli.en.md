@@ -533,7 +533,7 @@ rayito agent deploy [PATH] [--file PATH] [--timeout S] [--port N] [--token-file 
                     [--target microvm|agentcore] [--tag K=V]... [--bedrock-model ID]...
                     [--readable-secret NAME]... [--idle-session-timeout S] [--max-session-lifetime S]
                     [--external-model] [--scale-in-after S] [--no-save-recipe]
-                    [--renew-gateway-keys]
+                    [--renew-gateway-keys] [--replace]
 rayito agent export --target docker|agentcore --out DIR [--file PATH] [--overwrite]
 rayito agent invoke SANDBOX_ID [PROMPT] [--session-id ID] [--input JSON | --input-file F]
                     [--stream] [--token-file F] [--target microvm|agentcore]
@@ -611,6 +611,11 @@ looks like a secret (`*_TOKEN`, `*_KEY`, `*_SECRET`, `*_PASSWORD`..., with a
 `KEY` or `HEADER`, such as `X_AUTH` or `AUTH_HEADER`; case-insensitive): use
 `--secret-env` or `--secret-env-from`. `AUTH_MODE`, `AUTH_URL` or
 `AUTHOR_NAME` are accepted.
+
+`deploy` warns when VMs of an earlier deploy of the same agent are still alive;
+`--replace` terminates them once the new fleet has started
+([Redeploying](guias/flota-de-agentes.md#redesplegar)). With
+`--target agentcore` it exits with 2 (`option_not_supported`).
 
 `invoke` with a fleet name accepts `--renew-gateway-keys`: it renews the
 gateways' Bedrock key before each new VM the fleet creates, signed with your

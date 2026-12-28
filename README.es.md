@@ -279,10 +279,9 @@ coste de un agente (VM frente a tokens del modelo), en
 
 ## Estado
 
-**Alfa, serie 0.15** ([Licencia, estado y soporte](#licencia-estado-y-soporte)).
+**Estable, serie 1.x** ([Licencia, estado y soporte](#licencia-estado-y-soporte)).
 Los SDK de Python y TypeScript y `rayd` avanzan en lockstep de
-`MAJOR.MINOR`: cada SDK exige una imagen construida con el `rayd` de su
-misma serie, y `rayito doctor` lo comprueba (tabla en
+`MAJOR.MINOR`: cada SDK exige una imagen con un `rayd` mínimo, y `rayito doctor` lo comprueba (tabla en
 [Compatibilidad SDK ↔ rayd ↔ imagen](https://alejandro-cedeno-10.github.io/rayito/limits/#compatibilidad-sdk-rayd-imagen)). Lo que trae cada
 versión: [Novedades](https://alejandro-cedeno-10.github.io/rayito/novedades/) y los `CHANGELOG.md` de cada componente.
 
@@ -325,9 +324,9 @@ openspec/                specs y changes archivados de cada hito
 
 ## Licencia, estado y soporte
 
-- **Estado**: alfa (`Development Status :: 3 - Alpha`). Serie 0.x con
-  [SemVer](https://semver.org/lang/es/): una MINOR puede romper
-  compatibilidad y lo anuncia en el changelog; un PATCH nunca. Política de
+- **Estado**: estable (`Development Status :: 5 - Production/Stable`), con
+  [SemVer](https://semver.org/lang/es/): desde 1.0.0 sólo un MAJOR rompe la
+  API pública y lo anuncia el changelog. Política de
   versionado, obsolescencia y soporte en
   [Versionado y soporte](docs/site/docs/limits.md#versionado-y-soporte).
 - **Licencia**: [Apache-2.0](LICENSE). Las atribuciones de terceros (código

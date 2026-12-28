@@ -168,20 +168,33 @@ describe("rayito agent with the fleet recipe", () => {
     expect(text.stdout).toContain("members=0");
   });
 
-  test.each([["--scale-in-after", "300"], ["--no-save-recipe"], ["--renew-gateway-keys"]])(
-    "%s is microvm only",
+  test.each([[], ["--replace"]])(
+    "--replace %s reaches the deploy request only when passed",
     async (...flags) => {
-      const outcome = await run(new RecipeProjects(), [
-        "agent",
-        "deploy",
-        "--target",
-        "agentcore",
-        ...flags,
-      ]);
-      expect(outcome.exitCode).toBe(EXIT_USAGE);
-      expect(outcome.stderr).toContain(flags[0]);
+      const projects = new RecipeProjects();
+      const outcome = await run(projects, ["agent", "deploy", ...flags.flat()]);
+      expect(outcome.exitCode).toBe(0);
+      const [request] = projects.deployRequests as [AgentDeployRequest];
+      expect(request.settings.replacePrevious).toBe(flags.flat().length === 1);
     },
   );
+
+  test.each([
+    ["--scale-in-after", "300"],
+    ["--no-save-recipe"],
+    ["--renew-gateway-keys"],
+    ["--replace"],
+  ])("%s is microvm only", async (...flags) => {
+    const outcome = await run(new RecipeProjects(), [
+      "agent",
+      "deploy",
+      "--target",
+      "agentcore",
+      ...flags,
+    ]);
+    expect(outcome.exitCode).toBe(EXIT_USAGE);
+    expect(outcome.stderr).toContain(flags[0]);
+  });
 
   test("status without project or recipe says the scaling is unknown", async () => {
     const projects = new RecipeProjects();

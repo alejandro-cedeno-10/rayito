@@ -228,7 +228,7 @@ duplicación, y todo el código en inglés), la paridad, el coste y los gates.
 - Se fusiona solo con merge commit (`gh pr merge --merge`), nunca squash ni
   rebase, nunca push a `main`, y solo con CI en verde.
 - Los cambios en la API pública siguen "Versionado y soporte"
-  (`docs/site/docs/limits.md`). En 0.x una minor puede romper, pero lo dice
+  (`docs/site/docs/limits.md`). Desde 1.0 sólo un MAJOR rompe, y lo dice
   (`feat!:` y entrada en `Changed`/`Removed`). Antes de retirar algo, se marca
   obsoleto (`DeprecationWarning` / `@deprecated` y `Deprecated` en el
   CHANGELOG) al menos una minor antes.

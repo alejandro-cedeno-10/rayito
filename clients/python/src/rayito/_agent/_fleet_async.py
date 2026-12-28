@@ -491,6 +491,19 @@ class AsyncAgentFleet:
         mark_extras(self._members, self.scaling)
         return self
 
+    async def _list_previous(self) -> list[MemberListing]:
+        """Los VMs vivos de la imagen antes de `start()`: los de un despliegue
+        anterior del mismo agente."""
+        return await self._directory.list_members(self._name)
+
+    def _claimed_ids(self) -> set[str]:
+        """Los VMs que esta flota ya usa: sus miembros y sus plazas
+        aparcadas."""
+        return {*self.sandbox_ids, *self._parked_ids()}
+
+    async def _terminate_previous(self, item: MemberListing) -> bool:
+        return await self._terminate(Member(item.sandbox_id, proven=item.proven))
+
     async def refresh_members(self) -> None:
         """Vuelve a leer qué VMs de la imagen siguen vivos (`list-microvms`):
         añade los nuevos, olvida los que ya no están y deja fuera las plazas

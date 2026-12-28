@@ -23,8 +23,8 @@ itself.
     `CustomDomain` (deploying and deleting the stack, and route
     `register`/`unregister`/`refresh`) is implemented in Python and TypeScript,
     with unit tests, `cfn-lint` on the template and tests of the routing
-    Function. It is published as experimental so you can try it: the API
-    may change in a minor.
+    Function. It is published as experimental so you can try it: its API
+    is stable since 1.0.0 and the label warns about what is left to verify.
 
     **Verified on real AWS** (`AWS_API_NOTES.md`):
 

@@ -812,6 +812,19 @@
           "default": false,
           "is_flag": true,
           "envvar": null
+        },
+        {
+          "name": "replace",
+          "kind": "option",
+          "flags": [
+            "--replace"
+          ],
+          "type": "boolean",
+          "required": false,
+          "multiple": false,
+          "default": false,
+          "is_flag": true,
+          "envvar": null
         }
       ]
     },

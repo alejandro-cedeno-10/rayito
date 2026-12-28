@@ -14,6 +14,7 @@ from typing import Any, Final
 import pytest
 from typer.testing import CliRunner
 
+from rayito._agent._deploy_plan import AgentDeployStep
 from rayito._agent._fleet_base import FleetMemberStatus, FleetStatus
 from rayito._payload import generate_access_token
 from rayito.cli import agent as agent_cli
@@ -99,8 +100,6 @@ def deployed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[dict[str, 
         calls.append(kwargs)
         options = kwargs["options"]
         if options.on_step is not None:
-            from rayito._agent._deploy_plan import AgentDeployStep
-
             options.on_step(AgentDeployStep("recipe", "recipe_access_denied"))
         return FakeFleet()
 
@@ -211,7 +210,7 @@ def test_by_default_the_recipe_is_saved_and_keys_are_not_renewed(
 
 @pytest.mark.parametrize(
     "flags",
-    [["--scale-in-after", "300"], ["--no-save-recipe"], ["--renew-gateway-keys"]],
+    [["--scale-in-after", "300"], ["--no-save-recipe"], ["--renew-gateway-keys"], ["--replace"]],
 )
 def test_the_recipe_flags_are_microvm_only(
     flags: list[str], runner: CliRunner, clients: Clients
@@ -325,3 +324,34 @@ def test_stop_and_status_never_ask_for_the_renewal_warning(
 
     assert result.exit_code == 0, result.output
     assert connected[0]["renew_gateway_keys"] is False
+
+
+@pytest.mark.parametrize(("flags", "expected"), [([], False), (["--replace"], True)])
+def test_replace_reaches_the_deploy_options_only_when_passed(
+    deployed: list[dict[str, Any]],
+    runner: CliRunner,
+    clients: Clients,
+    flags: list[str],
+    expected: bool,
+) -> None:
+    result = runner.invoke(app, ["agent", "deploy", *flags], obj=clients)
+
+    assert result.exit_code == 0, result.output
+    assert deployed[0]["options"].replace_previous is expected
+
+
+def test_previous_vm_warnings_reach_the_json_output_once_each(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    warnings: list[str] = []
+    show = agent_cli.step_printer(True, warnings)
+
+    for step in (
+        AgentDeployStep("previous_member_unproven", "microvm-a"),
+        AgentDeployStep("previous_member_unproven", "microvm-b"),
+        AgentDeployStep("previous_members_replaced", "0"),
+    ):
+        show(step)
+
+    assert warnings == ["previous_member_unproven"]
+    assert "microvm-b" in capsys.readouterr().err

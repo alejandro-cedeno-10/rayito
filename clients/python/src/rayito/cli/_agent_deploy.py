@@ -94,6 +94,10 @@ INVOKE_RENEW_GATEWAY_KEYS_HELP: Final = (
 RENEW_NEEDS_FLEET_MESSAGE: Final = (
     "--renew-gateway-keys sólo vale con el nombre de una flota: un sandbox suelto no crea VMs"
 )
+REPLACE_HELP: Final = (
+    "Cuando la flota nueva ya arrancó, termina los VMs de un despliegue anterior del mismo "
+    "agente (por defecto siguen vivos y facturando)."
+)
 KEEP_RECIPE_HELP: Final = "Conserva la receta de la flota al pararla."
 #: La línea de `rayito agent status` de una flota sin proyecto ni receta: su
 #: escalado real no se conoce, así que no se imprime `min`/`max`.

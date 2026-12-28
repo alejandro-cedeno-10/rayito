@@ -70,6 +70,9 @@ export const INVOKE_RENEW_GATEWAY_KEYS_HELP =
   "pasarelas antes de crear cada VM nuevo, firmada con tus credenciales (apagado por defecto).";
 export const RENEW_NEEDS_FLEET_MESSAGE =
   "--renew-gateway-keys sólo vale con el nombre de una flota: un sandbox suelto no crea VMs";
+export const REPLACE_HELP =
+  "Cuando la flota nueva ya arrancó, termina los VMs de un despliegue anterior del mismo " +
+  "agente (por defecto siguen vivos y facturando).";
 export const KEEP_RECIPE_HELP = "Conserva la receta de la flota al pararla.";
 /** La línea de `rayito agent status` de una flota sin proyecto ni receta: su
  * escalado real no se conoce, así que no se imprime `min`/`max`. */

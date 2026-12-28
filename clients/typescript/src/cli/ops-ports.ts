@@ -195,6 +195,8 @@ export interface AgentDeploySettings {
   readonly saveRecipe?: boolean | undefined;
   /** `--renew-gateway-keys`. */
   readonly renewGatewayKeys?: boolean | undefined;
+  /** `--replace`: termina los VMs de un despliegue anterior. */
+  readonly replacePrevious?: boolean | undefined;
 }
 
 export interface AgentDeployRequest {

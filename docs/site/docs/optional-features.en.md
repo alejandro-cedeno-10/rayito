@@ -86,8 +86,8 @@ Parameters of each: [Optional stacks](funciones-opcionales/pilas-opcionales.md#p
 !!! note "Experimental"
     EFS volumes and custom domain, published in
     [0.7.0](novedades/0.7.0.md), are **experimental**: you can use them,
-    but their API may change in a minor, and custom domain has not yet
-    been verified end to end on real AWS (see the warning on
+    and their API is stable since 1.0.0, but EFS volumes need an optional
+    image and your VPC, and custom domain has not yet been verified end to end on real AWS (see the warning on
     [its page](funciones-opcionales/dominio-propio.md)). `domain=` in
     `Sandbox.create()` still raises `UnimplementedError` without calling AWS:
     use `CustomDomain`. Status:
