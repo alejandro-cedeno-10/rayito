@@ -160,6 +160,76 @@ mode, turn on the optional metadata index
 cost); without it, an unknown id starts a new VM and the response carries the
 routable identifier you must keep.
 
+## Redeploying with a live fleet { #redesplegar }
+
+<small>Since the next release.</small>
+
+Deploying the same agent again does not stop the earlier MicroVMs. Since a fleet
+is every live VM of the image, the new one adopts them the next time it lists
+again (`status()`, `reconcile()`, `connect()`) and can exceed `max_vms`; until
+then they keep billing. The deploy says so with the `previous_members_alive`
+step (in the CLI, on stderr; with `--json`, in `warnings`).
+
+There are two ways to get rid of them:
+
+- **Without cutting sessions** (the default): deploy the new fleet, move the
+  traffic and stop the earlier one with `previous.stop(keep_recipe=True)`
+  (`stop({ keepRecipe: true })`), which does not delete the recipe the new one
+  just saved. That object ends the VMs it knows about: if it listed again, the
+  new ones too. `rayito agent stop <name>` ends **all** of them, new ones
+  included.
+- **Replace while deploying:** with `replace_previous=True`
+  (`replacePrevious: true`, `--replace`), the earlier VMs are terminated once the
+  new fleet has started. The sessions living in them are lost, and a process
+  still using the earlier fleet can create VMs again: stop it or reconnect it.
+
+=== "CLI"
+
+    ```bash
+    rayito agent deploy ./mi-agente --replace
+    ```
+
+=== "Python"
+
+    ```python
+    from rayito import AgentDeployOptions, deploy_agent
+
+    fleet = deploy_agent("./mi-agente", options=AgentDeployOptions(replace_previous=True))
+    ```
+
+=== "TypeScript"
+
+    ```ts
+    import { deployAgent } from "rayito";
+
+    const fleet = await deployAgent("./mi-agente", { options: { replacePrevious: true } });
+    ```
+
+- If the new deploy fails, the earlier VMs are left untouched.
+- A VM that cannot be proven to belong to the fleet is never terminated (as with
+  `stop()`): it is reported with its id (`previous_member_unproven`).
+- If terminating one fails, the deploy goes on and warns
+  (`previous_member_not_terminated`); at the end, `previous_members_replaced`
+  says how many were terminated.
+- If the earlier VMs cannot be listed, without the option it is a warning
+  (`previous_listing_failed`); with it, the deploy fails before creating
+  anything.
+- Warm slots that the new fleet's pool recovers from the earlier one belong to it
+  and are not terminated.
+- `--dry-run` lists nothing, and with `--target agentcore` the option is
+  `option_not_supported`.
+
+!!! info "Cost and activation"
+    - **Activates:** `AgentDeployOptions(replace_previous=True)`
+      (`replacePrevious: true`, `--replace`).
+    - **AWS resources and calls:** creates nothing; `list-microvms` and one probe
+      per `RUNNING` VM (also without the option, for the warning), plus
+      `terminate-microvm` for each earlier VM.
+    - **Approximate cost:** none; terminated VMs stop billing.
+    - **IAM:** that of `Sandbox.list()` and `Sandbox.kill()`.
+    - **How to turn it off:** do not pass it (by default nothing is terminated).
+    - **Example:** `rayito agent deploy ./mi-agente --replace`.
+
 ## The fleet recipe { #la-receta-de-la-flota }
 
 <small>Since 0.17.0.</small>

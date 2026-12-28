@@ -16,6 +16,7 @@
  *   aceptan el nombre de la flota además del id de un sandbox.
  */
 
+import { PREVIOUS_WARNING_STEPS } from "../../agent/previous-members.js";
 import { projectNameOf } from "../../agent/project-file.js";
 import {
   AGENT_TEMPLATE_RUNTIMES,
@@ -47,6 +48,7 @@ import {
   parseFlagPairs,
   RENEW_GATEWAY_KEYS_HELP,
   RENEW_NEEDS_FLEET_MESSAGE,
+  REPLACE_HELP,
   SAVE_RECIPE_HELP,
   SCALE_IN_AFTER_HELP,
   STATUS_UNKNOWN_SCALING,
@@ -431,6 +433,18 @@ const STEP_MESSAGES: Readonly<Record<string, string>> = {
   secret_env_created: "secreto de --create-secrets-from: {detail}",
   env_missing: "aviso: {detail}",
   recipe: "aviso: la receta de la flota no se guardó ({detail})",
+  previous_members_alive:
+    "aviso: {detail} VM(s) de un despliegue anterior siguen vivos y facturando; " +
+    "--replace los termina al desplegar (rayito agent stop <nombre> termina todos, " +
+    "también los nuevos)",
+  previous_members_replaced: "{detail} VM(s) del despliegue anterior terminados",
+  previous_member_unproven:
+    "aviso: no se termina el VM {detail}: no se pudo probar que sea de la flota; " +
+    "se deja a su propio plazo",
+  previous_member_not_terminated:
+    "aviso: no se pudo terminar el VM {detail} del despliegue anterior",
+  previous_listing_failed:
+    "aviso: no se pudo comprobar si quedan VMs de un despliegue anterior ({detail})",
 };
 
 /** El paso de `deployAgent()` de una receta que no se guardó. */
@@ -468,17 +482,30 @@ function detectOverridesOf(context: CommandContext): AgentDetectOverrides {
   };
 }
 
+function collectWarning(
+  step: { readonly kind: string; readonly detail: string },
+  warnings: string[],
+): void {
+  if (step.kind === RECIPE_STEP) {
+    warnings.push(step.detail);
+  } else if (PREVIOUS_WARNING_STEPS.has(step.kind) && !warnings.includes(step.kind)) {
+    warnings.push(step.kind);
+  }
+}
+
 /** Un paso de `deployAgent()` por línea en stderr (stdout queda para el
  * resultado). El bucket se nombra porque quien despliega tiene que saber
- * dónde fue el artefacto; nunca se nombra un secreto. */
+ * dónde fue el artefacto; nunca se nombra un secreto. Los avisos de la receta y
+ * de los VMs anteriores se acumulan en `warnings` (sólo sus códigos, sin
+ * repetir) para la salida `--json`. */
 function stepPrinter(
   context: CommandContext,
   warnings?: string[],
 ): (step: { readonly kind: string; readonly detail: string }) => void {
   return (step) => {
     const { console } = context;
-    if (step.kind === RECIPE_STEP) {
-      warnings?.push(step.detail);
+    if (warnings !== undefined) {
+      collectWarning(step, warnings);
     }
     if (step.kind === "bucket") {
       const separator = step.detail.indexOf(":");
@@ -569,14 +596,14 @@ function deployFlagsOf(context: CommandContext): AgentDeployFlags {
   };
 }
 
-/** Las banderas de la receta y de la renovación de claves que se pasaron
- * (sólo tienen sentido en MicroVMs). */
+/** Las banderas sólo de MicroVMs que se pasaron. */
 function microvmOnlyFlagsOf(context: CommandContext): readonly string[] {
   const { values } = context;
   return [
     ...(values.optionalNumber("scale_in_after") === undefined ? [] : ["--scale-in-after"]),
     ...(values.optionalFlag("save_recipe") === false ? ["--no-save-recipe"] : []),
     ...(values.flag("renew_gateway_keys") ? ["--renew-gateway-keys"] : []),
+    ...(values.flag("replace") ? ["--replace"] : []),
   ];
 }
 
@@ -665,7 +692,9 @@ export const agentDeployCommand = defineCommand({
     "modelo y el bucket, y deja `--min-vms` VMs vivos y `--warm` plazas aparcadas. Cada valor " +
     "sale de la bandera, del fichero, del entorno o del descubrimiento, en ese orden; nada se " +
     "crea en silencio (ni buckets, ni secretos sin --create-secret, ni la imagen base sin " +
-    "--base-artifact y --yes). Imprime el nombre de la flota, el sandbox y la URL; las " +
+    "--base-artifact y --yes). Volver a desplegar un agente con su flota viva deja los VMs " +
+    "anteriores facturando (se avisa); --replace los termina cuando la flota nueva ya " +
+    "arrancó. Imprime el nombre de la flota, el sandbox y la URL; las " +
     "cabeceras de acceso no se imprimen nunca. El access token se guarda en --token-file (o es " +
     "el de RAYITO_ACCESS_TOKEN; si no hay ninguno, en .rayito/agent-token con modo 0600, que " +
     "se reutiliza al volver a desplegar). Vive como mucho 8 h: `rayito agent stop <nombre>` lo " +
@@ -754,6 +783,7 @@ export const agentDeployCommand = defineCommand({
     option(["--scale-in-after"], { type: "int", help: SCALE_IN_AFTER_HELP }),
     toggle(["--save-recipe", "--no-save-recipe"], { default: true, help: SAVE_RECIPE_HELP }),
     flag(["--renew-gateway-keys"], { help: RENEW_GATEWAY_KEYS_HELP }),
+    flag(["--replace"], { help: REPLACE_HELP }),
   ],
   run: (context) =>
     guarded(context, async () => {
@@ -796,7 +826,7 @@ export const agentDeployCommand = defineCommand({
         return usageFailure(context, secretEnvFlag);
       }
       const bucket = values.string("bucket");
-      const recipeWarnings: string[] = [];
+      const warnings: string[] = [];
       const verbose = values.flag("verbose");
       const compact = verbose
         ? undefined
@@ -815,10 +845,11 @@ export const agentDeployCommand = defineCommand({
           keepOnFailure: values.flag("keep_on_failure"),
           buildImage: values.optionalFlag("build"),
           onBuildLogs: verbose ? (line) => context.console.echo(line, { err: true }) : compact?.log,
-          onStep: stepPrinter(context, recipeWarnings),
+          onStep: stepPrinter(context, warnings),
           ...secretEnvSettingsOf(context),
           saveRecipe: values.optionalFlag("save_recipe") ?? true,
           renewGatewayKeys: values.flag("renew_gateway_keys"),
+          replacePrevious: values.flag("replace"),
         },
       });
       if (chosen === TARGET_AGENTCORE) {
@@ -879,7 +910,7 @@ export const agentDeployCommand = defineCommand({
         discardTokenFile(created);
         return deployed;
       }
-      printDeployed(context, deployed, token.file, recipeWarnings);
+      printDeployed(context, deployed, token.file, warnings);
       return undefined;
     }),
 });

@@ -54,10 +54,17 @@ import {
   withDefaultExcludes,
 } from "./deploy-plan.js";
 import type { DetectOverrides } from "./detect-report.js";
-import { AgentFleet, type AgentFleetOptions } from "./fleet.js";
+import { AgentFleet, type AgentFleetOptions, SandboxDirectory } from "./fleet.js";
 import { AGENT_FLEET_WARM_POLL_MS } from "./fleet-base.js";
 import { RECIPE_SAVED } from "./fleet-recipe-aws.js";
 import { renewableGateways } from "./gateway-keys.js";
+import {
+  membersOutside,
+  type PreviousMembers,
+  replacementSteps,
+  type TerminationOutcome,
+  unreplacedSteps,
+} from "./previous-members.js";
 import type { AgentProject } from "./project.js";
 import { copyProject } from "./project-copy.js";
 import {
@@ -115,10 +122,16 @@ export const MICROVM_ONLY_OPTIONS: readonly {
     reason: "no hay pasarela de secretos",
     passed: (options) => options.renewGatewayKeys,
   },
+  {
+    name: "replacePrevious",
+    flag: "--replace",
+    reason: "un runtime de AgentCore se actualiza por nombre: no deja VMs anteriores",
+    passed: (options) => options.replacePrevious,
+  },
 ];
 
 /** Con `target: "agentcore"`, `AgentCoreError` `option_not_supported` con la
- * primera opción de la receta o de la renovación de claves que la llamada
+ * primera opción sólo de MicroVMs (`MICROVM_ONLY_OPTIONS`) que la llamada
  * trae, antes de cualquier llamada a AWS. */
 export function checkMicrovmOnlyOptions(
   options: AgentDeployOptions | AgentDeployOptionsInput | undefined,
@@ -265,6 +278,11 @@ export async function planDeploy<T extends AgentTarget = "microvm">(
  * flota es `options.accessToken`, o `RAYITO_ACCESS_TOKEN`, o uno nuevo en
  * `AgentFleet.accessToken`.
  *
+ * Volver a desplegar el mismo agente sin parar la flota anterior deja sus VMs
+ * vivos y facturando, y la flota nueva los adoptaría al volver a listar:
+ * `onStep` lo avisa (`previous_members_alive`) y `options.replacePrevious:
+ * true` los termina cuando la nueva ya arrancó.
+ *
  * Con `target: "agentcore"` despliega en Amazon Bedrock AgentCore Runtime y
  * devuelve un `AgentCoreFleet` (la misma API de `invoke()` y `stream()`): sin
  * Docker local, construye la imagen arm64 en CodeBuild, la sube a ECR, crea el
@@ -281,7 +299,10 @@ export async function planDeploy<T extends AgentTarget = "microvm">(
  * Recursos y llamadas AWS: `minVms` MicroVMs (`run-microvm`) y `warmVms`
  *     plazas aparcadas; una versión de imagen nueva si cambió el contenido
  *     (`create`/`update-microvm-image`, un objeto en S3); `GetCallerIdentity`,
- *     `HeadBucket`, `GetMicrovmImage` y `DescribeSecret` de lectura; con
+ *     `HeadBucket`, `GetMicrovmImage` y `DescribeSecret` de lectura; antes de
+ *     arrancar, `list-microvms` y una sonda por VM `RUNNING` para ver los de un
+ *     despliegue anterior (con `replacePrevious: true`, además antes de crear
+ *     nada, y `terminate-microvm` de cada uno); con
  *     `createSecretFromEnv: true`, `CreateSecret`; con `basePublisher`, una
  *     imagen base; con `sessionIndex`, DynamoDB; tras arrancar la flota, la
  *     receta en Parameter Store (`PutParameter` de un `SecureString` estándar,
@@ -354,6 +375,9 @@ export async function deployWith(
   const detected = await projectFor(path, args.project, args.overrides, args.region);
   const prepared = prepareSecretEnv(detected.project, options.createSecretsFrom, options.checkEnv);
   emit(options, envMissingSteps(prepared.warnings));
+  if (options.replacePrevious) {
+    await requireListable(prepared.project, ports, args);
+  }
   const flight = await preflight(prepared.project, options, ports, args);
   emit(options, flight.steps);
   await publishEnvSecret(prepared.secret, ports, flight, options, args);
@@ -385,17 +409,83 @@ export async function deployWith(
     service,
     ...ports.fleetOptions,
   });
+  const previous = await capturePrevious(fleet, options);
   await fleet.renewGatewayKeysForDeploy();
   await fleet.start();
   emit(options, [{ kind: STEP_FLEET, detail: String(fleet.sandboxIds.length) }]);
   if (options.saveRecipe) {
     emit(options, recipeSteps(await fleet.saveRecipeForDeploy()));
   }
+  await settlePrevious(fleet, options, previous);
   if (fleet.scaling.warmVms > 0) {
     const ready = await fleet.waitWarm(options.warmTimeoutMs, AGENT_FLEET_WARM_POLL_MS);
     emit(options, [{ kind: STEP_WARM, detail: ready ? "ready" : "timeout" }]);
   }
   return fleet;
+}
+
+/** Con `replacePrevious`, un listado que falla tiene que fallar antes de crear
+ * nada (secreto, imagen base o versión de imagen). Sin imagen todavía no hay
+ * VMs anteriores que listar. */
+async function requireListable(
+  project: AgentProject,
+  ports: DeployPorts,
+  args: DeployAgentOptions,
+): Promise<void> {
+  const region = resolvedRegion(args.region, project, ports.environ ?? process.env);
+  const aws =
+    ports.aws ??
+    new AwsResolver({
+      region,
+      ...(args.credentials === undefined ? {} : { credentials: args.credentials }),
+    });
+  const template = templateName(project);
+  if (!(await aws.imageExists(template))) {
+    return;
+  }
+  const directory =
+    ports.fleetOptions?.directory ?? new SandboxDirectory(connectionOf(args, region));
+  await directory.listMembers(template);
+}
+
+/** Se lee antes de `start()`, así que ningún VM nuevo cuenta como anterior.
+ * Sólo con `replacePrevious` un fallo del listado hace fallar el despliegue. */
+async function capturePrevious(
+  fleet: AgentFleet,
+  options: AgentDeployOptions,
+): Promise<PreviousMembers> {
+  try {
+    return { members: await fleet.listPreviousForDeploy() };
+  } catch (error) {
+    if (options.replacePrevious) {
+      throw error;
+    }
+    return { members: [], failure: error instanceof Error ? error.name : typeof error };
+  }
+}
+
+/** Con la flota nueva ya arrancada: avisa de los VMs anteriores o, con
+ * `replacePrevious`, los termina; uno que falle no detiene a los demás. */
+async function settlePrevious(
+  fleet: AgentFleet,
+  options: AgentDeployOptions,
+  previous: PreviousMembers,
+): Promise<void> {
+  const members = membersOutside(previous, fleet.claimedIdsForDeploy());
+  if (members.length === 0 || !options.replacePrevious) {
+    emit(options, unreplacedSteps(previous, members));
+    return;
+  }
+  const outcomes: TerminationOutcome[] = [];
+  for (const member of members) {
+    try {
+      const terminated = await fleet.terminatePreviousForDeploy(member);
+      outcomes.push({ member, terminated, failed: false });
+    } catch {
+      outcomes.push({ member, terminated: false, failed: true });
+    }
+  }
+  emit(options, replacementSteps(outcomes));
 }
 
 /** El paso `recipe` sólo si la receta no se guardó: su detalle es el código

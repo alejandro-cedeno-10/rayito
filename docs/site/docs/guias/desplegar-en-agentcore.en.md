@@ -527,6 +527,7 @@ targets) is a warning in the plan and is ignored.
 |---|---|---|
 | `min_vms`, `max_vms`, `warm_vms` (`--min-vms`, `--max-vms`, `--warm`) | error; in the file, warning | AgentCore creates one microVM per session and scales on its own; the cap is the account's active-session quota |
 | `scale_in_after_seconds` | error; in the file, warning | use `--idle-session-timeout` |
+| `replace_previous` (`--replace`) | error | the runtime is updated by name: it leaves no earlier VMs |
 | `memory_mib` (`--memory`) | error; in the file, warning | each session uses up to 2 vCPU and 8 GB and is billed by actual use |
 | `[serve].port` (`--port`) | error; in the file, warning | the container serves on 8080 |
 | `[serve].timeout` (`--timeout`) | error; in the file, warning | use `--max-session-lifetime` |

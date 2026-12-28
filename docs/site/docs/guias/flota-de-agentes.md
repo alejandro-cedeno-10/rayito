@@ -160,6 +160,75 @@ proceso que desplegó la flota. Para encontrarlo desde otro proceso en modo
 coste); sin él, un id desconocido empieza un VM nuevo y la respuesta trae el
 identificador enrutable que debes guardar.
 
+## Volver a desplegar con la flota viva { #redesplegar }
+
+<small>Desde la próxima versión.</small>
+
+Volver a desplegar el mismo agente no para los MicroVMs de antes. Como la flota
+son todos los VMs vivos de la imagen, la nueva los adopta la próxima vez que
+vuelve a listar (`status()`, `reconcile()`, `connect()`) y puede pasar de
+`max_vms`; mientras tanto siguen facturando. El despliegue lo avisa con el paso
+`previous_members_alive` (en la CLI, por stderr; con `--json`, en `warnings`).
+
+Hay dos formas de cerrarlos:
+
+- **Sin cortar sesiones** (por defecto): despliega la flota nueva, mueve el
+  tráfico y para la anterior con `anterior.stop(keep_recipe=True)`
+  (`stop({ keepRecipe: true })`), que no borra la receta que acaba de guardar la
+  nueva. Ese objeto termina los VMs que conoce: si volvió a listar, también los
+  nuevos. `rayito agent stop <nombre>` termina **todos**, incluidos los nuevos.
+- **Reemplazar al desplegar:** con `replace_previous=True`
+  (`replacePrevious: true`, `--replace`), los VMs anteriores se terminan cuando
+  la flota nueva ya arrancó. Las sesiones que vivían en ellos se pierden, y un
+  proceso que siga usando la flota anterior puede crear VMs de nuevo: páralo o
+  reconéctalo.
+
+=== "CLI"
+
+    ```bash
+    rayito agent deploy ./mi-agente --replace
+    ```
+
+=== "Python"
+
+    ```python
+    from rayito import AgentDeployOptions, deploy_agent
+
+    fleet = deploy_agent("./mi-agente", options=AgentDeployOptions(replace_previous=True))
+    ```
+
+=== "TypeScript"
+
+    ```ts
+    import { deployAgent } from "rayito";
+
+    const fleet = await deployAgent("./mi-agente", { options: { replacePrevious: true } });
+    ```
+
+- Si el despliegue nuevo falla, los VMs anteriores no se tocan.
+- Un VM que no se puede probar que sea de la flota no se termina (como en
+  `stop()`): se avisa con su id (`previous_member_unproven`).
+- Si terminar uno falla, el despliegue sigue y avisa
+  (`previous_member_not_terminated`); al final, `previous_members_replaced`
+  dice cuántos se terminaron.
+- Si no se pueden listar los anteriores, sin la opción es un aviso
+  (`previous_listing_failed`); con ella, el despliegue falla antes de crear nada.
+- Las plazas calientes que el pool de la flota nueva recupera de la anterior son
+  suyas y no se terminan.
+- `--dry-run` no lista nada, y con `--target agentcore` la opción es
+  `option_not_supported`.
+
+!!! info "Coste y activación"
+    - **Activa:** `AgentDeployOptions(replace_previous=True)`
+      (`replacePrevious: true`, `--replace`).
+    - **Recursos y llamadas AWS:** no crea nada; `list-microvms` y una sonda por
+      VM `RUNNING` (también sin la opción, para el aviso) y `terminate-microvm`
+      por cada VM anterior.
+    - **Coste aproximado:** ninguno; los VMs terminados dejan de facturar.
+    - **IAM:** los de `Sandbox.list()` y `Sandbox.kill()`.
+    - **Cómo apagarla:** no pasarla (por defecto no se termina nada).
+    - **Ejemplo:** `rayito agent deploy ./mi-agente --replace`.
+
 ## La receta de la flota { #la-receta-de-la-flota }
 
 <small>Desde 0.17.0.</small>

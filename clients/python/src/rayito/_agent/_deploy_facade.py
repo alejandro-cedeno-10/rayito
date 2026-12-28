@@ -45,11 +45,18 @@ from rayito._agent._deploy_plan import (
     resolved_region,
     with_default_excludes,
 )
-from rayito._agent._fleet import AgentFleet
-from rayito._agent._fleet_async import AsyncAgentFleet
-from rayito._agent._fleet_base import AGENT_FLEET_WARM_POLL_SECONDS
+from rayito._agent._fleet import AgentFleet, SandboxDirectory
+from rayito._agent._fleet_async import AsyncAgentFleet, AsyncSandboxDirectory
+from rayito._agent._fleet_base import AGENT_FLEET_WARM_POLL_SECONDS, MemberListing
 from rayito._agent._fleet_recipe_aws import RECIPE_SAVED
 from rayito._agent._gateway_keys import renewable_gateways
+from rayito._agent._previous_members import (
+    STEP_PREVIOUS_LISTING_FAILED,
+    PreviousMembers,
+    TerminationOutcome,
+    alive_step,
+    replacement_steps,
+)
 from rayito._agent._project_base import image_version_of, template_name
 from rayito._agent._project_domain import AgentProject
 from rayito._agent._project_service import ProjectService
@@ -114,12 +121,18 @@ MICROVM_ONLY_OPTIONS: Final[
         "no hay pasarela de secretos",
         lambda options: options.renew_gateway_keys,
     ),
+    (
+        "replace_previous",
+        "--replace",
+        "un runtime de AgentCore se actualiza por nombre: no deja VMs anteriores",
+        lambda options: options.replace_previous,
+    ),
 )
 
 
 def check_microvm_only_options(options: AgentDeployOptions | None, target: str) -> None:
     """Con `target="agentcore"`, `AgentCoreException` `option_not_supported`
-    con la primera opción de la receta o de la renovación de claves que la
+    con la primera opción sólo de MicroVMs (`MICROVM_ONLY_OPTIONS`) que la
     llamada trae, antes de cualquier llamada a AWS."""
     if target != TARGET_AGENTCORE or options is None:
         return
@@ -298,6 +311,11 @@ def deploy_agent(
     contenido. El access token de la flota es `options.access_token`, o
     `RAYITO_ACCESS_TOKEN`, o uno nuevo en `AgentFleet.access_token`.
 
+    Volver a desplegar el mismo agente sin parar la flota anterior deja sus
+    VMs vivos y facturando, y la flota nueva los adoptaría al volver a listar:
+    `on_step` lo avisa (`previous_members_alive`) y
+    `options.replace_previous=True` los termina cuando la nueva ya arrancó.
+
     Con `target="agentcore"` (y `agentcore=AgentCoreOptions(...)` para los
     modelos y secretos del rol, los plazos de sesión y las etiquetas) el agente
     se despliega en Amazon Bedrock AgentCore Runtime sin Docker local: una
@@ -321,7 +339,10 @@ def deploy_agent(
         `warm_vms` plazas aparcadas; una versión de imagen nueva si cambió el
         contenido (`create`/`update-microvm-image`, un objeto en S3);
         `GetCallerIdentity`, `HeadBucket`, `GetMicrovmImage` y
-        `DescribeSecret` de lectura; con `create_secret_from_env=True`,
+        `DescribeSecret` de lectura; antes de arrancar, `list-microvms` y una
+        sonda por VM `RUNNING` para ver los de un despliegue anterior (con
+        `replace_previous=True`, además antes de crear nada, y
+        `terminate-microvm` de cada uno); con `create_secret_from_env=True`,
         `CreateSecret`; con `base_publisher`, una imagen base; con
         `session_index`, DynamoDB; tras arrancar la flota, la receta en
         Parameter Store (`PutParameter` de un `SecureString` estándar, salvo
@@ -507,6 +528,8 @@ def deploy_with(
     detected, _ = project_for(path, project, overrides, region)
     prepared = prepare_secret_env(detected, chosen.create_secrets_from, check_env=chosen.check_env)
     _emit(chosen, _warning_steps(prepared.warnings))
+    if chosen.replace_previous:
+        _require_listable(prepared.project, ports, region=region, session=session)
     flight = preflight(prepared.project, chosen, ports, region=region, session=session)
     _emit(chosen, flight.steps)
     _publish_env_secret(prepared.secret, ports, flight, chosen, session)
@@ -537,10 +560,12 @@ def deploy_with(
         renew_gateway_keys=chosen.renew_gateway_keys,
         **{"service": service, **dict(ports.fleet_kwargs)},
     )
+    previous = _capture_previous(fleet, chosen)
     fleet._renew_keys(force=True)
     fleet.start()
     _emit(chosen, (AgentDeployStep(STEP_FLEET, str(len(fleet.sandbox_ids))),))
     _emit(chosen, _recipe_steps(fleet._save_recipe() if chosen.save_recipe else None))
+    _settle_previous(fleet, chosen, previous)
     _wait_warm(fleet, chosen)
     return fleet
 
@@ -562,6 +587,8 @@ async def deploy_with_async(
         prepare_secret_env, detected, chosen.create_secrets_from, check_env=chosen.check_env
     )
     _emit(chosen, _warning_steps(prepared.warnings))
+    if chosen.replace_previous:
+        await _require_listable_async(prepared.project, ports, region=region, session=session)
     flight = await asyncio.to_thread(
         preflight, prepared.project, chosen, ports, region=region, session=session
     )
@@ -594,10 +621,12 @@ async def deploy_with_async(
         renew_gateway_keys=chosen.renew_gateway_keys,
         **{"service": service, **dict(ports.fleet_kwargs)},
     )
+    previous = await _capture_previous_async(fleet, chosen)
     await fleet._renew_keys(force=True)
     await fleet.start()
     _emit(chosen, (AgentDeployStep(STEP_FLEET, str(len(fleet.sandbox_ids))),))
     _emit(chosen, _recipe_steps(await fleet._save_recipe() if chosen.save_recipe else None))
+    await _settle_previous_async(fleet, chosen, previous)
     await _wait_warm_async(fleet, chosen)
     return fleet
 
@@ -647,6 +676,107 @@ def preflight(
     steps.extend(bucket_steps)
     token = resolve_token(options.access_token, environ)
     return Preflight(resolved, bucket, token, effective_region, tuple(steps))
+
+
+def _require_listable(
+    project: AgentProject, ports: DeployPorts, *, region: str | None, session: Any
+) -> None:
+    """Con `replace_previous`, un listado que falla tiene que fallar antes de
+    crear nada (secreto, imagen base o versión de imagen). Sin imagen todavía
+    no hay VMs anteriores que listar."""
+    environ = os.environ if ports.environ is None else ports.environ
+    effective = resolved_region(region, project, session, environ)
+    aws = ports.aws or AwsResolver(region=effective, session=session)
+    if not aws.image_exists(template_name(project)):
+        return
+    directory = ports.fleet_kwargs.get("directory") or SandboxDirectory(
+        region=effective, session=session
+    )
+    directory.list_members(template_name(project))
+
+
+async def _require_listable_async(
+    project: AgentProject, ports: DeployPorts, *, region: str | None, session: Any
+) -> None:
+    environ = os.environ if ports.environ is None else ports.environ
+    effective = resolved_region(region, project, session, environ)
+    aws = ports.aws or AwsResolver(region=effective, session=session)
+    if not await asyncio.to_thread(aws.image_exists, template_name(project)):
+        return
+    directory = ports.fleet_kwargs.get("directory") or AsyncSandboxDirectory(
+        region=effective, session=session
+    )
+    await directory.list_members(template_name(project))
+
+
+def _capture_previous(fleet: AgentFleet, options: AgentDeployOptions) -> PreviousMembers:
+    """Se lee antes de `start()`, así que ningún VM nuevo cuenta como
+    anterior. Sólo con `replace_previous` un fallo del listado hace fallar el
+    despliegue."""
+    try:
+        return PreviousMembers(tuple(fleet._list_previous()))
+    except Exception as exc:
+        return _unlisted(options, exc)
+
+
+async def _capture_previous_async(
+    fleet: AsyncAgentFleet, options: AgentDeployOptions
+) -> PreviousMembers:
+    try:
+        return PreviousMembers(tuple(await fleet._list_previous()))
+    except Exception as exc:
+        return _unlisted(options, exc)
+
+
+def _unlisted(options: AgentDeployOptions, error: Exception) -> PreviousMembers:
+    if options.replace_previous:
+        raise error
+    logger.warning("no se pudo listar los VMs anteriores del agente", exc_info=error)
+    return PreviousMembers(failure=type(error).__name__)
+
+
+def _settle_previous(
+    fleet: AgentFleet, options: AgentDeployOptions, previous: PreviousMembers
+) -> None:
+    """Con la flota nueva ya arrancada: avisa de los VMs anteriores o, con
+    `replace_previous`, los termina; uno que falle no detiene a los demás."""
+    members = previous.outside(fleet._claimed_ids())
+    if not members or not options.replace_previous:
+        _emit(options, _unreplaced_steps(previous, members))
+        return
+    outcomes: list[TerminationOutcome] = []
+    for member in members:
+        try:
+            outcomes.append((member, fleet._terminate_previous(member)))
+        except Exception as exc:
+            logger.warning("no se pudo terminar un VM del despliegue anterior", exc_info=True)
+            outcomes.append((member, exc))
+    _emit(options, replacement_steps(outcomes))
+
+
+async def _settle_previous_async(
+    fleet: AsyncAgentFleet, options: AgentDeployOptions, previous: PreviousMembers
+) -> None:
+    members = previous.outside(fleet._claimed_ids())
+    if not members or not options.replace_previous:
+        _emit(options, _unreplaced_steps(previous, members))
+        return
+    outcomes: list[TerminationOutcome] = []
+    for member in members:
+        try:
+            outcomes.append((member, await fleet._terminate_previous(member)))
+        except Exception as exc:
+            logger.warning("no se pudo terminar un VM del despliegue anterior", exc_info=True)
+            outcomes.append((member, exc))
+    _emit(options, replacement_steps(outcomes))
+
+
+def _unreplaced_steps(
+    previous: PreviousMembers, members: tuple[MemberListing, ...]
+) -> tuple[AgentDeployStep, ...]:
+    if previous.failure is not None:
+        return (AgentDeployStep(STEP_PREVIOUS_LISTING_FAILED, previous.failure),)
+    return (alive_step(members),) if members else ()
 
 
 def _recipe_steps(outcome: str | None) -> tuple[AgentDeployStep, ...]:

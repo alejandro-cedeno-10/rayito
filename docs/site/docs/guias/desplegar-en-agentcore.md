@@ -525,6 +525,7 @@ comparte entre destinos) es un aviso en el plan y se ignora.
 |---|---|---|
 | `min_vms`, `max_vms`, `warm_vms` (`--min-vms`, `--max-vms`, `--warm`) | error; en el fichero, aviso | AgentCore crea una microVM por sesión y escala solo; el tope lo pone la cuota de sesiones activas de la cuenta |
 | `scale_in_after_seconds` | error; en el fichero, aviso | usa `--idle-session-timeout` |
+| `replace_previous` (`--replace`) | error | el runtime se actualiza por nombre: no deja VMs anteriores |
 | `memory_mib` (`--memory`) | error; en el fichero, aviso | cada sesión usa hasta 2 vCPU y 8 GB y se cobra por consumo real |
 | `[serve].port` (`--port`) | error; en el fichero, aviso | el contenedor sirve en el 8080 |
 | `[serve].timeout` (`--timeout`) | error; en el fichero, aviso | usa `--max-session-lifetime` |

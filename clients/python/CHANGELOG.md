@@ -6,6 +6,15 @@ Todos los cambios notables del paquete `rayito` (SDK Python). El formato sigue
 
 ## [Unreleased]
 
+### Añadido
+
+- **Volver a desplegar con la flota viva ya no pasa en silencio.**
+  `deploy_agent()` y `rayito agent deploy` avisan (`previous_members_alive`) de
+  los VMs que un despliegue anterior del mismo agente dejó vivos, que la flota
+  nueva adoptaría al volver a listar. Con `AgentDeployOptions(replace_previous=True)` (`--replace`, apagada por
+  defecto) se terminan cuando la flota nueva ya arrancó; uno sin probar que sea
+  de la flota no se termina.
+
 ## [0.18.1] - 2026-12-27
 
 ### Corregido

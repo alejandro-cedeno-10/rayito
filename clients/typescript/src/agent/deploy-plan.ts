@@ -58,7 +58,7 @@ export const IMAGE_MEMORY_NOTE =
 
 /** Un paso de `deployAgent()` que ya ocurrió: `kind` es de una lista cerrada
  * (`base_image`, `secret_created`, `bucket`, `image`, `fleet`, `warm`,
- * `recipe`) y `detail` un dato corto para mostrar (la pasarela, el origen y
+ * `recipe` y los `previous_*` de los VMs de un despliegue anterior) y `detail` un dato corto para mostrar (la pasarela, el origen y
  * el bucket, la versión de la imagen, el código del aviso de una receta que no
  * se guardó); nunca el valor ni el nombre de un secreto. */
 export interface AgentDeployStep {
@@ -130,6 +130,21 @@ export interface AgentDeployOptionsInput {
    *   await AgentFleet.connect("my-agent", { accessToken, renewGatewayKeys: true });
    */
   readonly renewGatewayKeys?: boolean | undefined;
+  /**
+   * Termina los VMs de un despliegue anterior del mismo agente cuando la flota
+   * nueva ya arrancó.
+   *
+   * Coste y activación
+   * -------------------
+   * Activa: `replacePrevious: true` (`--replace`).
+   * Recursos y llamadas AWS: `terminate-microvm` por cada VM anterior probado.
+   * Coste aproximado: ninguno; deja de facturar los VMs anteriores.
+   * IAM: los de `Sandbox.kill()`.
+   * Cómo apagarla: `replacePrevious: false` (por defecto) no termina nada.
+   * Ejemplo:
+   *   await deployAgent("./mi-agente", { options: { replacePrevious: true } });
+   */
+  readonly replacePrevious?: boolean | undefined;
 }
 
 /** La línea `recipe` del plan: si `deployAgent()` guardará la receta de la
@@ -176,6 +191,12 @@ function positiveNumber(value: unknown, label: string): number {
  * termina un VM por encima de `minVms`, y `renewGatewayKeys` (por defecto
  * `false`) renueva la clave de corta duración de Bedrock de las pasarelas
  * `bedrock` antes de crear cada VM.
+ *
+ * `replacePrevious` (por defecto `false`, `--replace`) termina, sólo cuando la
+ * flota nueva ya arrancó, los VMs que un despliegue anterior del mismo agente
+ * dejó vivos; uno que no se puede probar que sea de la flota no se termina. Sin
+ * ella siguen vivos y facturando, y `onStep` lo avisa
+ * (`previous_members_alive`).
  *
  * Coste y activación
  * -------------------
@@ -226,6 +247,7 @@ export class AgentDeployOptions {
   readonly saveRecipe: boolean;
   readonly scaleInAfterMs: number | undefined;
   readonly renewGatewayKeys: boolean;
+  readonly replacePrevious: boolean;
 
   constructor(options: AgentDeployOptionsInput = {}) {
     if (options.bucket !== undefined) {
@@ -256,6 +278,7 @@ export class AgentDeployOptions {
       ["keepOnFailure", options.keepOnFailure],
       ["saveRecipe", options.saveRecipe],
       ["renewGatewayKeys", options.renewGatewayKeys],
+      ["replacePrevious", options.replacePrevious],
     ] as const) {
       if (value !== undefined && typeof value !== "boolean") {
         throw new InvalidArgumentError(`AgentDeployOptions.${label} debe ser un bool`);
@@ -297,6 +320,7 @@ export class AgentDeployOptions {
     this.checkEnv = options.checkEnv ?? false;
     this.saveRecipe = options.saveRecipe ?? true;
     this.renewGatewayKeys = options.renewGatewayKeys ?? false;
+    this.replacePrevious = options.replacePrevious ?? false;
     if (options.scaleInAfterMs !== undefined) {
       new ScalingOptions({ scaleInAfterMs: options.scaleInAfterMs });
     }

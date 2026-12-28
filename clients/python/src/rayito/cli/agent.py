@@ -45,6 +45,7 @@ from rayito._agent._deploy_plan import project_for, with_excluded_file
 from rayito._agent._detect_report import DetectionReport
 from rayito._agent._events import AgentEvent, AgentFailed, Done, Text, TextDelta, ToolCall
 from rayito._agent._fleet_base import fleet_settings_of
+from rayito._agent._previous_members import PREVIOUS_WARNING_STEPS
 from rayito._agent._project_base import app_hiding_own_routes
 from rayito._agent._project_file import project_name_of
 from rayito._agent._scaling_domain import SESSION_MODES
@@ -69,6 +70,7 @@ from rayito.cli._agent_deploy import (
     KEEP_RECIPE_HELP,
     RENEW_GATEWAY_KEYS_HELP,
     RENEW_NEEDS_FLEET_MESSAGE,
+    REPLACE_HELP,
     SAVE_RECIPE_HELP,
     SCALE_IN_AFTER_HELP,
     STATUS_UNKNOWN_SCALING,
@@ -622,6 +624,22 @@ STEP_MESSAGES = {
     "secret_env_created": "secreto de --create-secrets-from: {detail}",
     "env_missing": "aviso: {detail}",
     "recipe": "aviso: la receta de la flota no se guardó ({detail})",
+    "previous_members_alive": (
+        "aviso: {detail} VM(s) de un despliegue anterior siguen vivos y facturando; "
+        "--replace los termina al desplegar (rayito agent stop <nombre> termina todos, "
+        "también los nuevos)"
+    ),
+    "previous_members_replaced": "{detail} VM(s) del despliegue anterior terminados",
+    "previous_member_unproven": (
+        "aviso: no se termina el VM {detail}: no se pudo probar que sea de la flota; "
+        "se deja a su propio plazo"
+    ),
+    "previous_member_not_terminated": (
+        "aviso: no se pudo terminar el VM {detail} del despliegue anterior"
+    ),
+    "previous_listing_failed": (
+        "aviso: no se pudo comprobar si quedan VMs de un despliegue anterior ({detail})"
+    ),
 }
 
 
@@ -666,11 +684,12 @@ def step_printer(
     """Un paso de `deploy_agent()` por línea en stderr (stdout queda para el
     resultado). El bucket se nombra porque quien despliega tiene que saber
     dónde fue el artefacto; nunca se nombra un secreto. Los avisos de la
-    receta se acumulan en `warnings` para la salida `--json`."""
+    receta y de los VMs anteriores se acumulan en `warnings` (sólo sus
+    códigos, sin repetir) para la salida `--json`."""
 
     def show(step: AgentDeployStep) -> None:
-        if step.kind == STEP_RECIPE and warnings is not None:
-            warnings.append(step.detail)
+        if warnings is not None:
+            _collect_warning(step, warnings)
         if step.kind == "bucket":
             origin, _, bucket = step.detail.partition(":")
             echo(f"bucket del artefacto: {bucket} ({origin})", err=True)
@@ -686,6 +705,13 @@ def step_printer(
             echo(STEP_MESSAGES[step.kind].format(detail=step.detail), err=True)
 
     return show
+
+
+def _collect_warning(step: AgentDeployStep, warnings: list[str]) -> None:
+    if step.kind == STEP_RECIPE:
+        warnings.append(step.detail)
+    elif step.kind in PREVIOUS_WARNING_STEPS and step.kind not in warnings:
+        warnings.append(step.kind)
 
 
 @agent_app.command("detect")
@@ -915,6 +941,7 @@ def deploy_command(
     renew_gateway_keys: Annotated[
         bool, typer.Option("--renew-gateway-keys", help=RENEW_GATEWAY_KEYS_HELP)
     ] = False,
+    replace: Annotated[bool, typer.Option("--replace", help=REPLACE_HELP)] = False,
 ) -> None:
     """Despliega el agente de un directorio como una flota de MicroVMs.
 
@@ -931,6 +958,10 @@ def deploy_command(
     `AgentFleet.connect(nombre)` la reconstruyan desde cualquier sitio;
     --no-save-recipe no la guarda. Un --env que parece un secreto se rechaza:
     usa --secret-env o --secret-env-from.
+
+    Volver a desplegar un agente con su flota viva deja los VMs anteriores
+    facturando (se avisa); --replace los termina cuando la flota nueva ya
+    arrancó.
 
     Imprime el nombre de la flota, el sandbox y la URL; las cabeceras de
     acceso no se imprimen nunca. El access token se guarda en --token-file (o
@@ -961,6 +992,7 @@ def deploy_command(
             scale_in_after=scale_in_after,
             save_recipe=save_recipe,
             renew_gateway_keys=renew_gateway_keys,
+            replace_previous=replace,
         )
     try:
         reject_secret_env_flags(parse_pairs(env, "--env"))
@@ -1052,7 +1084,7 @@ def deploy_command(
         fail(str(exc), code=EXIT_USAGE)
     as_json = json_mode(ctx)
     compact = None if verbose else CompactBuildLog(lambda line: echo(line, err=True))
-    recipe_warnings: list[str] = []
+    warnings: list[str] = []
 
     def options_with(
         token: str | None, publisher: Callable[[], None] | None, pool_backend: Any = None
@@ -1068,11 +1100,12 @@ def deploy_command(
             scaling=scaling,
             pool_backend=pool_backend,
             on_build_logs=(lambda line: echo(line, err=True)) if verbose else compact,
-            on_step=step_printer(as_json, recipe_warnings),
+            on_step=step_printer(as_json, warnings),
             create_secrets_from=None if create_secrets_from is None else str(create_secrets_from),
             check_env=check_env,
             save_recipe=save_recipe,
             renew_gateway_keys=renew_gateway_keys,
+            replace_previous=replace,
         )
 
     if dry_run:
@@ -1138,21 +1171,27 @@ def deploy_command(
             ),
             err=True,
         )
-    print_deployed(fleet, project.serve.port, written_to, as_json=as_json, warnings=recipe_warnings)
+    print_deployed(fleet, project.serve.port, written_to, as_json=as_json, warnings=warnings)
 
 
 def check_microvm_only_flags(
-    target: str, *, scale_in_after: int | None, save_recipe: bool, renew_gateway_keys: bool
+    target: str,
+    *,
+    scale_in_after: int | None,
+    save_recipe: bool,
+    renew_gateway_keys: bool,
+    replace_previous: bool = False,
 ) -> None:
-    """Con --target agentcore, `--scale-in-after`, `--no-save-recipe` y
-    `--renew-gateway-keys` son `option_not_supported` (por su bandera), antes
-    de cualquier llamada a AWS."""
+    """Con --target agentcore, `--scale-in-after`, `--no-save-recipe`,
+    `--renew-gateway-keys` y `--replace` son `option_not_supported` (por su
+    bandera), antes de cualquier llamada a AWS."""
     if target != TARGET_AGENTCORE:
         return
     passed = {
         "--scale-in-after": scale_in_after is not None,
         "--no-save-recipe": not save_recipe,
         "--renew-gateway-keys": renew_gateway_keys,
+        "--replace": replace_previous,
     }
     for _name, flag, reason, _check in MICROVM_ONLY_OPTIONS:
         if passed[flag]:
@@ -1230,7 +1269,7 @@ def print_deployed(
 ) -> None:
     """El resultado de un despliegue: la flota, el primer VM con las claves de
     0.13 (`sandbox_id`, `url`, `port`) y dónde quedó el token. Nunca las
-    cabeceras ni el token. Con avisos de la receta, `--json` añade
+    cabeceras ni el token. Con avisos, `--json` añade
     `warnings` (sólo los códigos). Una flota con `--min-vms 0` no deja ningún
     VM con servicio: `sandboxId` y `url` son `null` y el texto no los
     imprime."""

@@ -521,7 +521,7 @@ rayito agent deploy [PATH] [--file PATH] [--timeout S] [--port N] [--token-file 
                     [--target microvm|agentcore] [--tag K=V]... [--bedrock-model ID]...
                     [--readable-secret NOMBRE]... [--idle-session-timeout S] [--max-session-lifetime S]
                     [--external-model] [--scale-in-after S] [--no-save-recipe]
-                    [--renew-gateway-keys]
+                    [--renew-gateway-keys] [--replace]
 rayito agent export --target docker|agentcore --out DIR [--file PATH] [--overwrite]
 rayito agent invoke SANDBOX_ID [PROMPT] [--session-id ID] [--input JSON | --input-file F]
                     [--stream] [--token-file F] [--target microvm|agentcore]
@@ -601,6 +601,11 @@ un segmento `PASS`, `PASSWD`, `PAT`, `CREDENTIAL` o `CREDENTIALS`, como
 `KEY` o `HEADER`, como `X_AUTH` o `AUTH_HEADER`; sin distinguir mayúsculas):
 usa `--secret-env` o `--secret-env-from`. `AUTH_MODE`, `AUTH_URL` o
 `AUTHOR_NAME` pasan.
+
+`deploy` avisa si quedan VMs vivos de un despliegue anterior del mismo agente;
+`--replace` los termina cuando la flota nueva ya arrancó
+([Volver a desplegar](guias/flota-de-agentes.md#redesplegar)). Con
+`--target agentcore` sale con 2 (`option_not_supported`).
 
 `invoke` con el nombre de una flota acepta `--renew-gateway-keys`: renueva la
 clave de Bedrock de las pasarelas antes de cada VM nuevo que cree la flota,

@@ -294,6 +294,7 @@ async function prepared(request: AgentDeployRequest, park: boolean, region: stri
     checkEnv: settings.checkEnv,
     saveRecipe: settings.saveRecipe,
     renewGatewayKeys: settings.renewGatewayKeys,
+    replacePrevious: settings.replacePrevious,
   });
   return { project, report: detected.report, options };
 }

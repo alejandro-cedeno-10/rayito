@@ -702,6 +702,23 @@ export class AgentFleet {
     return this;
   }
 
+  /** Los VMs vivos de la imagen antes de `start()`: los de un despliegue
+   * anterior del mismo agente (sólo lo llama `deployAgent()`). */
+  async listPreviousForDeploy(): Promise<readonly MemberListing[]> {
+    return this.#directory.listMembers(this.#name);
+  }
+
+  /** Los VMs que esta flota ya usa: sus miembros y sus plazas aparcadas. */
+  claimedIdsForDeploy(): ReadonlySet<string> {
+    return new Set([...this.sandboxIds, ...this.#parkedIds()]);
+  }
+
+  /** Termina un VM de un despliegue anterior, si está probado (sólo lo llama
+   * `deployAgent()` con `replacePrevious`). */
+  async terminatePreviousForDeploy(item: MemberListing): Promise<boolean> {
+    return this.#terminate(memberOf<AgentDeployment>(undefined, item, undefined));
+  }
+
   /** Vuelve a leer qué VMs de la imagen siguen vivos (`list-microvms`): añade
    * los nuevos, olvida los que ya no están y deja fuera las plazas aparcadas
    * del pool de este proceso. */
