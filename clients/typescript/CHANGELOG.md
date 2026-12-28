@@ -6,6 +6,8 @@ versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
 ### Añadido
 
 - **Volver a desplegar con la flota viva ya no pasa en silencio.**
@@ -2409,7 +2411,8 @@ AWS real en M6 (`MILESTONES.md`), en camelCase y milisegundos, sólo async.
 
 Builds internos de los hitos M1-M5, nunca publicados.
 
-[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.18.1...HEAD
+[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v1.0.0...HEAD
+[1.0.0]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.18.1...typescript-v1.0.0
 [0.18.1]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.18.0...typescript-v0.18.1
 [0.18.0]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.17.1...typescript-v0.18.0
 [0.17.1]: https://github.com/alejandro-cedeno-10/rayito/compare/typescript-v0.17.0...typescript-v0.17.1

@@ -6,6 +6,8 @@ Todos los cambios notables del paquete `rayito` (SDK Python). El formato sigue
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
 ### Añadido
 
 - **Volver a desplegar con la flota viva ya no pasa en silencio.**
@@ -2657,7 +2659,8 @@ Pasos manuales, fuera de CI, antes del primer tag (pasos canónicos en
 
 Builds internos de los hitos M1-M5, nunca publicados.
 
-[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/python-v0.18.1...HEAD
+[Unreleased]: https://github.com/alejandro-cedeno-10/rayito/compare/python-v1.0.0...HEAD
+[1.0.0]: https://github.com/alejandro-cedeno-10/rayito/compare/python-v0.18.1...python-v1.0.0
 [0.18.1]: https://github.com/alejandro-cedeno-10/rayito/compare/python-v0.18.0...python-v0.18.1
 [0.18.0]: https://github.com/alejandro-cedeno-10/rayito/compare/python-v0.17.1...python-v0.18.0
 [0.17.1]: https://github.com/alejandro-cedeno-10/rayito/compare/python-v0.17.0...python-v0.17.1
