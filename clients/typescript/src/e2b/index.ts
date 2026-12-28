@@ -13,11 +13,9 @@
  * `UnimplementedError` con el motivo; ver docs/site/docs/e2b-compat.md. Los alias de errores son las
  * clases nativas, así `instanceof` vale entre `rayito` y `rayito/e2b`.
  *
- * Node 20.0–20.3 no define `Symbol.asyncDispose`; el polyfill de E2B hace que
- * `await using sbx = await Sandbox.create()` funcione en todo Node >= 20.
+ * `await using sbx = await Sandbox.create()` funciona en todo Node >= 20
+ * (`async-dispose.ts`).
  */
-
-(Symbol as { asyncDispose?: symbol }).asyncDispose ??= Symbol.for("Symbol.asyncDispose");
 
 import { Sandbox } from "./sandbox.js";
 

@@ -118,8 +118,8 @@ describe("rayito/e2b exports", () => {
     for (const file of ["e2b.mjs", "e2b.cjs", "e2b.d.mts", "e2b.d.cts"]) {
       expect(packCheck).toContain(`"package/dist/${file}"`);
     }
-    expect(readText("src/e2b/index.ts")).toContain(
-      '(Symbol as { asyncDispose?: symbol }).asyncDispose ??= Symbol.for("Symbol.asyncDispose");',
+    expect(readText("src/e2b/sandbox.ts")).toMatch(
+      /\nensureAsyncDispose\(\);\n[\s\S]*\[Symbol\.asyncDispose\]\(\)/,
     );
   });
 });

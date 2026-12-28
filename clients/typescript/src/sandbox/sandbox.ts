@@ -7,6 +7,7 @@
 
 import { create } from "@bufbuild/protobuf";
 import { abortReasonOr, raceAbort } from "../abort.js";
+import { ensureAsyncDispose } from "../async-dispose.js";
 import {
   awsClientSettingsOf,
   type CommandSender,
@@ -221,6 +222,8 @@ import {
   resolveS3Staging,
   validateStagingAgainstPersist,
 } from "./transfer.js";
+
+ensureAsyncDispose();
 
 export const STATE_POLL_INTERVAL_MS = 500;
 

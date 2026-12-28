@@ -7,6 +7,7 @@
  * cualquier llamada. `new E2B(opts).Sandbox` es una subclase ligada a `opts`.
  */
 
+import { ensureAsyncDispose } from "../async-dispose.js";
 import { InvalidArgumentError, UnimplementedError } from "../errors.js";
 import type {
   CodeContext,
@@ -59,6 +60,8 @@ import type {
 } from "./types.js";
 import { rejectUnimplemented, unimplemented } from "./unimplemented.js";
 import { planVolumeMounts, resolveVolumeMounts, type ShimVolumeConfig } from "./volume.js";
+
+ensureAsyncDispose();
 
 export { LIFECYCLE_IMAGE_REASON } from "./compat.js";
 

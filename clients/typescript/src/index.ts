@@ -4,11 +4,9 @@
  * en camelCase y milisegundos; los tipos generados del `.proto` no se
  * re-exportan (son un detalle de implementación).
  *
- * Node 20.0–20.3 no define `Symbol.asyncDispose`; el polyfill de E2B hace que
- * `await using sbx = await Sandbox.create()` funcione en todo Node >= 20.
+ * `await using sbx = await Sandbox.create()` funciona en todo Node >= 20
+ * (`async-dispose.ts`).
  */
-
-(Symbol as { asyncDispose?: symbol }).asyncDispose ??= Symbol.for("Symbol.asyncDispose");
 
 export {
   CustomRuntime,

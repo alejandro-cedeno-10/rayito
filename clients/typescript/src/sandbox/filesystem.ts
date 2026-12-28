@@ -8,6 +8,7 @@
 
 import { create } from "@bufbuild/protobuf";
 import { type CallOptions, Code, ConnectError } from "@connectrpc/connect";
+import { ensureAsyncDispose } from "../async-dispose.js";
 import {
   errorMessage,
   FileNotFoundError,
@@ -70,6 +71,8 @@ import {
   type UploadTicket,
   type UploadUrlOptions,
 } from "./transfer.js";
+
+ensureAsyncDispose();
 
 export const FILE_REQUEST_BASE_MS = 60_000;
 export const FILE_REQUEST_MS_PER_MB = 1000;
