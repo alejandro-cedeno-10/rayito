@@ -1,5 +1,5 @@
 {
-  "clients/python": "0.18.1",
-  "clients/typescript": "0.18.1",
-  "crates/rayd": "0.18.1"
+  "clients/python": "1.0.0",
+  "clients/typescript": "1.0.0",
+  "crates/rayd": "1.0.0"
 }
